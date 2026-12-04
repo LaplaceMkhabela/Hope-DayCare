@@ -25,7 +25,8 @@ backend, with PostgreSQL for persistence.
 │   └── seed.js                 # Placeholder for seed data
 ├── modules/
 │   └── users/
-│       └── user.repository.js  # User CRUD queries
+│       ├── user.repository.js  # User CRUD queries
+│       └── users.routes.js     # GET/POST /users
 ├── server.js                   # Express entry point
 ├── compose.yml                 # App + PostgreSQL stack
 ├── Dockerfile
@@ -88,9 +89,24 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 
 ## API
 
-| Method | Path          | Description           |
-|--------|---------------|-----------------------|
-| GET    | `/api/health` | Returns `{ status: "ok" }` |
+| Method | Path          | Description                        |
+|--------|---------------|------------------------------------|
+| GET    | `/api/health` | Returns `{ status: "ok" }`         |
+| GET    | `/users`      | Returns all users, newest first    |
+| POST   | `/users`      | Creates a user                     |
+
+`POST /users` expects a JSON body:
+
+```json
+{
+  "email": "thandi@example.com",
+  "fullName": "Thandi Mokoena",
+  "role": "staff"
+}
+```
+
+`email` and `fullName` are required (`400` otherwise); `role` is optional and
+defaults to `customer`. A duplicate email returns `409`.
 
 ## Navigation flow
 
@@ -111,8 +127,8 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 - Authentication is not wired up; the login form links straight to the dashboard
   and the sign-up form submits to a dashboard URL.
 - `db/init.js` and `db/seed.js` are empty; the only schema is `db/init.sql`.
-- `modules/users/user.repository.js` is not yet exposed through routes or a
-  service layer, and the server does not use the database at runtime.
+- `/users` endpoints have no authentication or authorisation yet; anyone can
+  list or create users.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL
   instead of `public/assets/hope_logo.png`.
 - There is no automated test suite yet.

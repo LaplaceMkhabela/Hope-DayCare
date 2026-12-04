@@ -9,7 +9,7 @@ desktop layouts.
 ```
 frontend/
 ├── index.html              # Loading screen (progress bar → Continue → login)
-├── assests/                # Brand images (note: folder name is spelled "assests")
+├── assets/                 # Brand images
 │   ├── hope_logo.png
 │   └── loading.jpg
 └── pages/

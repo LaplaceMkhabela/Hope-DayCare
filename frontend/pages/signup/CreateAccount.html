@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Hope Day Care</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#C4B5FD',
+            'on-primary': '#181424',
+            'primary-container': '#D2B8FF',
+            'on-primary-container': '#181424',
+            'secondary': '#FDE047',
+            'on-secondary': '#16171C',
+            'secondary-container': '#FDE047',
+            'on-secondary-container': '#16171C',
+            'tertiary': '#8BE0FC',
+            'on-tertiary': '#0D1A21',
+            'tertiary-container': '#8BE0FC',
+            'on-tertiary-container': '#0D1A21',
+            'accent-coral': '#FF9F68',
+            'on-accent-coral': '#1F140E',
+            'success': '#9EE84C',
+            'on-success': '#131710',
+            'success-container': '#9EE84C',
+            'on-success-container': '#131710',
+            'error': '#FCA5A5',
+            'on-error': '#2B0D0D',
+            'error-container': '#FCA5A5',
+            'on-error-container': '#2B0D0D',
+            'background': '#1F2128',
+            'on-background': '#F5F6FA',
+            'surface': '#1F2128',
+            'surface-dim': '#16181D',
+            'surface-bright': '#343845',
+            'surface-container-lowest': '#2C2F3A',
+            'surface-container-low': '#262933',
+            'surface-container': '#343845',
+            'surface-container-high': '#3F4454',
+            'surface-container-highest': '#4A5063',
+            'on-surface': '#F5F6FA',
+            'surface-variant': '#3D4250',
+            'on-surface-variant': '#C2C8D6',
+            'outline': '#8B94A7',
+            'outline-variant': '#3F4454',
+            'inverse-surface': '#F5F6FA',
+            'inverse-on-surface': '#1F2128',
+            'inverse-primary': '#5B3FD9',
+            'shadow': '#000000',
+            'scrim': '#000000',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '14px',
+            'md': '14px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            '2xl': '32px',
+            'section': '24px',
+            'page-margin': '16px',
+          },
+          fontFamily: {
+            'display': ['"Wix Madefor Display"', 'sans-serif'],
+            'headline': ['"Wix Madefor Display"', 'sans-serif'],
+            'title': ['"Radio Canada Big"', 'sans-serif'],
+            'body': ['"Radio Canada Big"', 'sans-serif'],
+            'label': ['"Radio Canada Big"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+            'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'surface-enter': '240ms',
+            'surface-exit': '160ms',
+          },
+          transitionDelay: {
+            'state-change': '0ms',
+            'surface-enter': '0ms',
+            'surface-exit': '0ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+            'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+          },
+        },
+      },
+    };
+    if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    /* ===== BASE ===== */
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+    body {
+      background-color: #1F2128;
+      min-height: 100vh;
+    }
+
+    /* Outer wrapper: full viewport, relative for the SVG backdrop */
+    .signup-shell {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Background SVG: absolutely fills the shell */
+    .signup-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.35;
+      z-index: 0;
+    }
+
+    /* Layout wrapper on top of the SVG */
+    .signup-layout {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* ===== MOBILE (default) ===== */
+    .mobile-layout {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100vh;
+      padding: 24px 16px;
+      box-sizing: border-box;
+    }
+
+    /* Desktop layout hidden by default */
+    .desktop-layout {
+      display: none;
+    }
+
+    /* Form focus reset */
+    input:focus {
+      outline: none;
+    }
+
+    /* ===== DESKTOP (≥ 768px) ===== */
+    @media (min-width: 768px) {
+      .mobile-layout {
+        display: none;
+      }
+
+      .desktop-layout {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 32px;
+        box-sizing: border-box;
+      }
+
+      .signup-card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        width: 100%;
+        max-width: 60rem;
+        background: rgba(44, 47, 58, 0.9);
+        border: 1px solid rgba(63, 68, 84, 0.4);
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.5);
+        align-items: center;
+        /* Auto margins center the card while keeping tall forms scrollable */
+        margin: auto 0;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="signup-shell">
+    <!-- Shared background SVG -->
+    <svg class="signup-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="signup-wave-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#5B3FD9" stop-opacity="0.45"></stop>
+          <stop offset="55%" stop-color="#2C2F3A" stop-opacity="0.2"></stop>
+          <stop offset="100%" stop-color="#C4B5FD" stop-opacity="0.28"></stop>
+        </linearGradient>
+      </defs>
+      <path d="M0,260 C200,180 400,380 700,300 C900,250 1100,180 1440,220 L1440,900 L0,900 Z" fill="url(#signup-wave-grad)"></path>
+      <path d="M0,520 C300,440 600,620 900,520 C1100,460 1300,500 1440,480 L1440,900 L0,900 Z" fill="#5B3FD9" fill-opacity="0.18"></path>
+    </svg>
+
+    <!-- ========== MOBILE LAYOUT ========== -->
+    <div class="signup-layout mobile-layout">
+      <!-- Top brand -->
+      <header class="flex flex-col items-center gap-3 pt-2">
+        <img src="../../assests/hope_logo.png" alt="Hope Day Care logo" class="w-20 h-20 rounded-full object-cover shadow-md">
+        <p class="font-headline text-headline-md text-on-surface">Hope Day Care</p>
+      </header>
+
+      <!-- Middle: welcome + form -->
+      <main class="flex flex-col gap-6 my-auto py-6 w-full">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-display-lg-mobile text-on-surface">Create account</h1>
+          <p class="font-body text-body-sm text-on-surface-variant">Join the centre management portal.</p>
+        </div>
+
+        <form action="../login/Login.html" method="get" class="flex flex-col gap-6">
+          <div class="flex flex-col gap-4">
+            <label class="flex flex-col gap-1 w-full">
+              <span class="sr-only">Full name</span>
+              <input type="text" name="fullname" placeholder="Full name" autocomplete="name" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-1 w-full">
+              <span class="sr-only">Email</span>
+              <input type="email" name="email" placeholder="Email" autocomplete="email" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-1 w-full">
+              <span class="sr-only">Username</span>
+              <input type="text" name="username" placeholder="Username" autocomplete="username" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-1 w-full">
+              <span class="sr-only">Password</span>
+              <input type="password" name="password" placeholder="Password" autocomplete="new-password" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-1 w-full">
+              <span class="sr-only">Confirm password</span>
+              <input type="password" name="confirm-password" placeholder="Confirm password" autocomplete="new-password" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+            </label>
+          </div>
+
+          <div class="flex flex-col items-center gap-3 pt-2">
+            <button type="submit" class="w-full inline-flex items-center justify-center bg-primary text-on-primary font-label text-label-lg px-6 py-3 rounded-full shadow-md hover:bg-primary-container active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              Create Account
+            </button>
+
+            <a href="../login/Login.html" class="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+              Already have an account? Log in
+            </a>
+          </div>
+        </form>
+      </main>
+
+      <!-- Bottom: note -->
+      <footer class="flex flex-col items-center gap-2 pb-2">
+        <p class="font-body text-body-sm text-on-surface-variant text-center max-w-xs">
+          Staff accounts are reviewed by the centre administrator before activation.
+        </p>
+      </footer>
+    </div>
+
+    <!-- ========== DESKTOP LAYOUT ========== -->
+    <div class="signup-layout desktop-layout">
+      <div class="signup-card">
+        <!-- Left brand panel -->
+        <div class="flex flex-col items-start gap-4 pr-6 border-r border-outline-variant/30">
+          <img src="../../assests/hope_logo.png" alt="Hope Day Care logo" class="w-16 h-16 rounded-full object-cover shadow-md">
+          <div class="flex flex-col gap-2">
+            <p class="font-label text-label-md text-primary uppercase tracking-wider">Hope Day Care</p>
+            <h1 class="font-display text-display-lg text-on-surface">Join the centre.</h1>
+            <p class="font-body text-body-md text-on-surface-variant max-w-sm">Create a staff account to manage daily attendance, child profiles, staff schedules, and monthly fee records.</p>
+          </div>
+          <img src="../../assests/loading.jpg" alt="Hope Day Care welcome illustration" class="w-40 h-40 rounded-xl object-contain mt-2">
+        </div>
+
+        <!-- Right form panel -->
+        <div class="flex flex-col gap-6 pl-6 w-full">
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-headline-md text-on-surface">Create your account</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Fill in your details to request staff access.</p>
+          </div>
+
+          <form action="../login/Login.html" method="get" class="flex flex-col gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="flex flex-col gap-1 w-full sm:col-span-2">
+                <span class="font-label text-label-md text-on-surface-variant">Full name</span>
+                <input type="text" name="fullname" placeholder="e.g. Thandi Mokoena" autocomplete="name" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-1 w-full sm:col-span-2">
+                <span class="font-label text-label-md text-on-surface-variant">Email</span>
+                <input type="email" name="email" placeholder="you@example.com" autocomplete="email" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-1 w-full sm:col-span-2">
+                <span class="font-label text-label-md text-on-surface-variant">Username</span>
+                <input type="text" name="username" placeholder="Username" autocomplete="username" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-1 w-full">
+                <span class="font-label text-label-md text-on-surface-variant">Password</span>
+                <input type="password" name="password" placeholder="Password" autocomplete="new-password" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </label>
+
+              <label class="flex flex-col gap-1 w-full">
+                <span class="font-label text-label-md text-on-surface-variant">Confirm password</span>
+                <input type="password" name="confirm-password" placeholder="Confirm password" autocomplete="new-password" required class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
+              </label>
+            </div>
+
+            <div class="flex flex-col items-center gap-3">
+              <button type="submit" class="w-full inline-flex items-center justify-center bg-primary text-on-primary font-label text-label-lg px-6 py-3 rounded-full shadow-md hover:bg-primary-container active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                Create Account
+                <span class="material-symbols-outlined text-[18px] ml-2" aria-hidden="true">arrow_forward</span>
+              </button>
+
+              <a href="../login/Login.html" class="font-label text-label-md text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+                Already have an account? Log in
+              </a>
+            </div>
+          </form>
+
+          <div class="pt-4 border-t border-outline-variant/30">
+            <p class="font-body text-body-sm text-on-surface-variant">Staff accounts are reviewed by the centre administrator before activation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

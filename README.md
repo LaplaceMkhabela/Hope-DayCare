@@ -13,8 +13,10 @@ frontend/
 │   ├── hope_logo.png
 │   └── loading.jpg
 └── pages/
-    └── login/
-        └── Login.html      # Responsive login page (mobile + desktop layouts)
+    ├── login/
+    │   └── Login.html      # Responsive login page (mobile + desktop layouts)
+    └── signup/
+        └── CreateAccount.html  # Responsive sign-up page (mobile + desktop layouts)
 ```
 
 ## Tech stack
@@ -47,13 +49,16 @@ Then visit `http://localhost:8000` (or the port printed by `serve`).
 2. `frontend/pages/login/Login.html` — login screen. On mobile the submit action
    points to `../dashboard/Dashboard.html`; on desktop it points to
    `../dashboard-desktop/Dashboard.html`.
+3. `frontend/pages/signup/CreateAccount.html` — sign-up screen reached from the
+   login page's **Create** button; it returns to the login page on submit.
 
 ## Known gaps
 
-- The signup pages (`pages/signup/CreateAccount.html` and
-  `pages/signup-desktop/CreateAccount.html`) and both dashboard variants are
-  referenced but not yet implemented, so those links currently 404.
-- Authentication is not wired up; the login form links straight to the dashboard.
+- Both dashboard variants (`pages/dashboard/Dashboard.html` and
+  `pages/dashboard-desktop/Dashboard.html`) are referenced but not yet
+  implemented, so those links currently 404.
+- Authentication is not wired up; the login form links straight to the dashboard
+  and the sign-up form returns to the login page.
 
 ## Design tokens
 

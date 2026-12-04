@@ -49,8 +49,9 @@ Then visit `http://localhost:8000` (or the port printed by `serve`).
 2. `frontend/pages/login/Login.html` — login screen. On mobile the submit action
    points to `../dashboard/Dashboard.html`; on desktop it points to
    `../dashboard-desktop/Dashboard.html`.
-3. `frontend/pages/signup/CreateAccount.html` — sign-up screen reached from the
-   login page's **Create** button; it returns to the login page on submit.
+3. `frontend/pages/signup/CreateAccount.html` — five-step sign-up wizard
+   (personal info, contact details, home address, emergency contact, password).
+   The final step submits to the dashboard.
 
 ## Known gaps
 

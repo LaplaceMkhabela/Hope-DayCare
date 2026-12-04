@@ -1,0 +1,56 @@
+name: hope-day-care
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hope-day-care-app
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hope}:${POSTGRES_PASSWORD:-hope_dev_password}@db:5432/${POSTGRES_DB:-hope_daycare}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - hope-net
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hope}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hope_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hope_daycare}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs only when the data volume is empty (first boot)
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - hope-net
+
+volumes:
+  postgres_data:
+
+networks:
+  hope-net:
+    driver: bridge

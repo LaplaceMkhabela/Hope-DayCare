@@ -1,13 +1,13 @@
 # Hope Day Care
 
 Centre management portal for a day care centre. The frontend is a set of static
-pages (loading screen, login, and a five-step sign-up wizard); the Node.js backend
-serves them from `public/` and will host the API.
+pages (loading screen, login, and a five-step sign-up wizard) served by an Express
+backend, with PostgreSQL for persistence.
 
 ## Project structure
 
 ```
-├── public/                     # Static frontend, served by the backend
+├── public/                     # Static frontend, served by Express
 │   ├── index.html              # Loading screen (progress bar → Continue → login)
 │   ├── assets/                 # Brand images
 │   │   ├── hope_logo.png
@@ -17,8 +17,20 @@ serves them from `public/` and will host the API.
 │       │   └── Login.html      # Responsive login page (mobile + desktop layouts)
 │       └── signup/
 │           └── CreateAccount.html  # Five-step sign-up wizard
-├── server.js                   # Backend entry point
-├── package.json                # Backend dependencies and scripts
+├── config/
+│   └── db.js                   # PostgreSQL connection pool (`query` helper)
+├── db/
+│   ├── init.sql                # Schema, applied on first Postgres boot
+│   ├── init.js                 # Placeholder for a Node-based table setup
+│   └── seed.js                 # Placeholder for seed data
+├── modules/
+│   └── users/
+│       └── user.repository.js  # User CRUD queries
+├── server.js                   # Express entry point
+├── compose.yml                 # App + PostgreSQL stack
+├── Dockerfile
+├── .env.example
+├── package.json
 ├── package-lock.json
 ├── .gitignore
 ├── .gitattributes
@@ -29,32 +41,56 @@ serves them from `public/` and will host the API.
 
 - Frontend: static HTML5, [Tailwind CSS](https://tailwindcss.com/) via the CDN
   (configured inline in each page), Google Fonts and Material Symbols icons.
-- Backend: Node.js (CommonJS) with `pg` for PostgreSQL and `dotenv` for
-  configuration.
+- Backend: Node.js 22+ with Express 5 (ES modules).
+- Database: PostgreSQL, accessed through the `pg` connection pool.
+- Configuration: `dotenv`.
+- Containerisation: Docker Compose.
 
-## Running locally
+## Run with Docker (recommended)
 
-Install the backend dependencies from the repository root:
+```bash
+# create your local env file, then change the database password
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+
+docker compose up --build
+```
+
+- App: <http://localhost:3000>
+- Health check: <http://localhost:3000/api/health>
+- PostgreSQL: `localhost:5432` (configurable with `POSTGRES_PORT`)
+- Database data is kept in the named volume `postgres_data`.
+- `db/init.sql` runs only when that volume is created for the first time.
+  To wipe the database and re-run it:
+
+  ```bash
+  docker compose down -v
+  docker compose up --build
+  ```
+
+`APP_PORT` changes the host port without changing the port the app listens on
+inside the container.
+
+## Run locally (without Docker)
 
 ```bash
 npm install
-```
-
-Serve the frontend either statically:
-
-```bash
-npx serve public
+npm run dev        # node --watch server.js
 # or
-python -m http.server 8000 --directory public
+npm start          # node server.js
 ```
 
-or through the backend, once `server.js` is implemented:
+Local runs need a reachable PostgreSQL instance and `DATABASE_URL` in `.env`, e.g.:
 
-```bash
-npm start
+```dotenv
+PORT=3000
+DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_daycare
 ```
 
-Then visit `http://localhost:8000` (or the port printed by `serve`).
+## API
+
+| Method | Path          | Description           |
+|--------|---------------|-----------------------|
+| GET    | `/api/health` | Returns `{ status: "ok" }` |
 
 ## Navigation flow
 
@@ -74,8 +110,12 @@ Then visit `http://localhost:8000` (or the port printed by `serve`).
   implemented, so those links currently 404.
 - Authentication is not wired up; the login form links straight to the dashboard
   and the sign-up form submits to a dashboard URL.
-- `server.js` is still empty, and `package.json` has no `start` script yet; Node
-  falls back to `node server.js`.
+- `db/init.js` and `db/seed.js` are empty; the only schema is `db/init.sql`.
+- `modules/users/user.repository.js` is not yet exposed through routes or a
+  service layer, and the server does not use the database at runtime.
+- The sign-up page loads its logo from an external `googleusercontent.com` URL
+  instead of `public/assets/hope_logo.png`.
+- There is no automated test suite yet.
 
 ## Design tokens
 

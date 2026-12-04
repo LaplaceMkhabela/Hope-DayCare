@@ -1,4 +1,4 @@
-import { query } from './db.js';
+import { query } from '../../config/db.js';
 
 // CREATE
 export async function createUser(email, fullName, role = 'customer') {

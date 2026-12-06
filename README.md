@@ -68,6 +68,9 @@ docker compose up --build
   docker compose up --build
   ```
 
+  Schema changes are not applied to an existing volume automatically, so do this
+  after editing `db/init.sql` (or write a migration).
+
 `APP_PORT` changes the host port without changing the port the app listens on
 inside the container.
 
@@ -99,14 +102,22 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 
 ```json
 {
+  "phone": "+27814616662",
   "email": "thandi@example.com",
-  "fullName": "Thandi Mokoena",
-  "role": "staff"
+  "passwordHash": "$2b$12$...",
+  "portalRole": "parent",
+  "firstName": "Thandi",
+  "surname": "Mokoena",
+  "avatarUrl": null,
+  "isActive": true,
+  "mustChangePassword": false
 }
 ```
 
-`email` and `fullName` are required (`400` otherwise); `role` is optional and
-defaults to `customer`. A duplicate email returns `409`.
+`phone`, `passwordHash`, `portalRole`, `firstName` and `surname` are required
+(`400` otherwise). `portalRole` must be `parent` or `staff`. `email` is optional.
+A duplicate phone or email returns `409`. `password_hash` is never returned by the
+API.
 
 ## Navigation flow
 
@@ -128,7 +139,8 @@ defaults to `customer`. A duplicate email returns `409`.
   and the sign-up form submits to a dashboard URL.
 - `db/init.js` and `db/seed.js` are empty; the only schema is `db/init.sql`.
 - `/users` endpoints have no authentication or authorisation yet; anyone can
-  list or create users.
+  list or create users. Password hashing is not implemented, so callers must
+  supply `passwordHash` (Argon2id/bcrypt) themselves for now.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL
   instead of `public/assets/hope_logo.png`.
 - There is no automated test suite yet.

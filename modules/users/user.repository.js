@@ -1,4 +1,5 @@
 import { query } from '../../config/db.js';
+import { normalizePhone } from './phone.js';
 
 // Public columns returned to callers — password_hash is never exposed.
 const PUBLIC_COLUMNS = `
@@ -27,7 +28,7 @@ export async function createUser({
     RETURNING ${PUBLIC_COLUMNS};
   `;
   const { rows } = await query(sql, [
-    phone,
+    normalizePhone(phone),
     email,
     passwordHash,
     portalRole,
@@ -54,6 +55,23 @@ export async function getAllUsers() {
     `SELECT ${PUBLIC_COLUMNS} FROM users ORDER BY created_at DESC;`
   );
   return rows;
+}
+
+// Login only: returns password_hash so the route can verify it. Never expose this.
+export async function findUserByPhone(phone) {
+  const { rows } = await query(
+    `SELECT id, password_hash, is_active FROM users WHERE phone = $1;`,
+    [normalizePhone(phone)]
+  );
+  return rows[0] || null;
+}
+
+export async function recordLogin(id) {
+  const { rows } = await query(
+    `UPDATE users SET last_login_at = now() WHERE id = $1 RETURNING ${PUBLIC_COLUMNS};`,
+    [id]
+  );
+  return rows[0] || null;
 }
 
 // UPDATE

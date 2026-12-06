@@ -12,6 +12,10 @@ backend, with PostgreSQL for persistence.
 │   ├── assets/                 # Brand images
 │   │   ├── hope_logo.png
 │   │   └── loading.jpg
+│   ├── shared/
+│   │   ├── auth.js             # API calls + Alpine form components
+│   │   ├── styles.css          # Shared component styles
+│   │   └── tailwind-config.js  # Shared design tokens
 │   └── pages/
 │       ├── login/
 │       │   └── Login.html      # Responsive login page (mobile + desktop layouts)
@@ -25,8 +29,10 @@ backend, with PostgreSQL for persistence.
 │   └── seed.js                 # Placeholder for seed data
 ├── modules/
 │   └── users/
+│       ├── password.js         # scrypt hash/verify helpers
+│       ├── phone.js            # Phone normalisation (0XXXXXXXXX)
 │       ├── user.repository.js  # User CRUD queries
-│       └── users.routes.js     # GET/POST /users
+│       └── users.routes.js     # GET/POST /users, POST /users/login
 ├── server.js                   # Express entry point
 ├── compose.yml                 # App + PostgreSQL stack
 ├── Dockerfile
@@ -92,19 +98,20 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 
 ## API
 
-| Method | Path          | Description                        |
-|--------|---------------|------------------------------------|
-| GET    | `/api/health` | Returns `{ status: "ok" }`         |
-| GET    | `/users`      | Returns all users, newest first    |
-| POST   | `/users`      | Creates a user                     |
+| Method | Path           | Description                              |
+|--------|----------------|------------------------------------------|
+| GET    | `/api/health`  | Returns `{ status: "ok" }`               |
+| GET    | `/users`       | Returns all users, newest first          |
+| POST   | `/users`       | Registers a user                         |
+| POST   | `/users/login` | Verifies credentials, returns the user   |
 
 `POST /users` expects a JSON body:
 
 ```json
 {
-  "phone": "+27814616662",
+  "phone": "081 000 0001",
   "email": "thandi@example.com",
-  "passwordHash": "$2b$12$...",
+  "password": "correct horse battery staple",
   "portalRole": "parent",
   "firstName": "Thandi",
   "surname": "Mokoena",
@@ -114,33 +121,40 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 }
 ```
 
-`phone`, `passwordHash`, `portalRole`, `firstName` and `surname` are required
-(`400` otherwise). `portalRole` must be `parent` or `staff`. `email` is optional.
-A duplicate phone or email returns `409`. `password_hash` is never returned by the
-API.
+`phone`, `password`, `portalRole`, `firstName` and `surname` are required
+(`400` otherwise). `password` must be at least 8 characters and is hashed with
+scrypt before storage. `portalRole` must be `parent` or `staff`. `email` is
+optional. A duplicate phone or email returns `409`. `password_hash` is never
+returned by the API. Phones are normalised to `0XXXXXXXXX`, so `+27 81 000 0001`
+and `0810000001` are the same account.
+
+`POST /users/login` expects `{ "phone": "...", "password": "..." }` and returns
+the public user (updating `last_login_at`), or `401` with a generic message if
+the phone/password pair is wrong.
+
+The sign-up wizard always registers `portalRole: "parent"`. Staff accounts are
+expected to be created by an administrator through `POST /users`.
 
 ## Navigation flow
 
 1. `public/index.html` — loading screen; after the progress animation finishes,
    a **Continue** button appears.
-2. `public/pages/login/Login.html` — login screen. On mobile the submit action
-   points to `../dashboard/Dashboard.html`; on desktop it points to
-   `../dashboard-desktop/Dashboard.html`.
+2. `public/pages/login/Login.html` — login screen. Submits to `POST /users/login`
+   and stores the returned user in `localStorage` as the session.
 3. `public/pages/signup/CreateAccount.html` — five-step sign-up wizard
    (personal info, contact details, home address, emergency contact, password).
-   The final step submits to the dashboard.
+   The final step submits to `POST /users` and signs the new account in.
 
 ## Known gaps
 
 - Both dashboard variants (`pages/dashboard/Dashboard.html` and
   `pages/dashboard-desktop/Dashboard.html`) are referenced but not yet
   implemented, so those links currently 404.
-- Authentication is not wired up; the login form links straight to the dashboard
-  and the sign-up form submits to a dashboard URL.
+- The sign-up wizard collects home address and emergency-contact details, but
+  `users` has no columns for them yet, so those answers are not persisted.
+- Sessions are a client-side `localStorage` object; there are no server-side
+  session tokens, cookies, or protected routes. Every `/users` endpoint is public.
 - `db/init.js` and `db/seed.js` are empty; the only schema is `db/init.sql`.
-- `/users` endpoints have no authentication or authorisation yet; anyone can
-  list or create users. Password hashing is not implemented, so callers must
-  supply `passwordHash` (Argon2id/bcrypt) themselves for now.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL
   instead of `public/assets/hope_logo.png`.
 - There is no automated test suite yet.

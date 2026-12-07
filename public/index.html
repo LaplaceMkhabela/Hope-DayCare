@@ -5,311 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Loading — Hope Day Care</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    /** @type {import('tailwindcss').Config} */
-    globalThis.tailwind = globalThis.tailwind || {};
-    globalThis.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            'primary': '#C4B5FD',
-            'on-primary': '#181424',
-            'primary-container': '#D2B8FF',
-            'on-primary-container': '#181424',
-            'secondary': '#FDE047',
-            'on-secondary': '#16171C',
-            'secondary-container': '#FDE047',
-            'on-secondary-container': '#16171C',
-            'tertiary': '#8BE0FC',
-            'on-tertiary': '#0D1A21',
-            'tertiary-container': '#8BE0FC',
-            'on-tertiary-container': '#0D1A21',
-            'accent-coral': '#FF9F68',
-            'on-accent-coral': '#1F140E',
-            'success': '#9EE84C',
-            'on-success': '#131710',
-            'success-container': '#9EE84C',
-            'on-success-container': '#131710',
-            'error': '#FCA5A5',
-            'on-error': '#2B0D0D',
-            'error-container': '#FCA5A5',
-            'on-error-container': '#2B0D0D',
-            'background': '#1F2128',
-            'on-background': '#F5F6FA',
-            'surface': '#1F2128',
-            'surface-dim': '#16181D',
-            'surface-bright': '#343845',
-            'surface-container-lowest': '#2C2F3A',
-            'surface-container-low': '#262933',
-            'surface-container': '#343845',
-            'surface-container-high': '#3F4454',
-            'surface-container-highest': '#4A5063',
-            'on-surface': '#F5F6FA',
-            'surface-variant': '#3D4250',
-            'on-surface-variant': '#C2C8D6',
-            'outline': '#8B94A7',
-            'outline-variant': '#3F4454',
-            'inverse-surface': '#F5F6FA',
-            'inverse-on-surface': '#1F2128',
-            'inverse-primary': '#5B3FD9',
-            'shadow': '#000000',
-            'scrim': '#000000',
-          },
-          borderRadius: {
-            'sm': '8px',
-            'DEFAULT': '14px',
-            'md': '14px',
-            'lg': '20px',
-            'xl': '24px',
-            'full': '9999px',
-          },
-          spacing: {
-            'xs': '4px',
-            'sm': '8px',
-            'md': '12px',
-            'lg': '16px',
-            'xl': '24px',
-            '2xl': '32px',
-            'section': '24px',
-            'page-margin': '16px',
-          },
-          fontFamily: {
-            'display': ['"Wix Madefor Display"', 'sans-serif'],
-            'headline': ['"Wix Madefor Display"', 'sans-serif'],
-            'title': ['"Radio Canada Big"', 'sans-serif'],
-            'body': ['"Radio Canada Big"', 'sans-serif'],
-            'label': ['"Radio Canada Big"', 'sans-serif'],
-            'mono': ['"Spline Sans Mono"', 'monospace'],
-          },
-          fontSize: {
-            'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
-            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
-            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
-            'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
-            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
-            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-            'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
-            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
-            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
-            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
-            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
-          },
-          transitionDuration: {
-            'state-change': '120ms',
-            'surface-enter': '240ms',
-            'surface-exit': '160ms',
-          },
-          transitionDelay: {
-            'state-change': '0ms',
-            'surface-enter': '0ms',
-            'surface-exit': '0ms',
-          },
-          transitionTimingFunction: {
-            'state-change': 'ease-out',
-            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-            'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-          },
-        },
-      },
-    };
-    if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-  </script>
+  <script src="./shared/tailwind-config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
-    /* Full viewport layout with flex column to push footer to bottom on mobile */
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background-color: #1F2128; /* fallback for surface */
-    }
-    /* Main content area grows to fill space, centering the card on desktop */
-    main {
-      flex: 1 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      box-sizing: border-box;
-      width: 100%;
-    }
-    /* Mobile layout: brand top, illustration center, progress bottom */
-    @media (max-width: 640px) {
-      main {
-        align-items: stretch;
-        padding: 0;
-      }
-      .loading-card {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        min-height: 100vh;
-        width: 100%;
-        max-width: 100%;
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
-        padding: 24px 16px;
-        gap: 0;
-      }
-      .loading-card .brand-header {
-        flex-shrink: 0;
-        padding-top: 8px;
-      }
-      .loading-card .illustration-section {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px 0;
-      }
-      .loading-card .progress-footer {
-        flex-shrink: 0;
-        padding-bottom: 8px;
-      }
-    }
-    /* Desktop: keep card contained with rounded corners */
-    @media (min-width: 641px) {
-      .loading-card {
-        max-width: 48rem;
-        border-radius: 24px;
-        padding: 40px;
-        gap: 2rem;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-      }
-    }
-    /* Preserve vertical rhythm on mobile via explicit spacing */
-    .loading-card > * {
-      margin-block: 0;
-    }
-    /* Remove default focus ring offset that might cause issues */
-    .loading-card a:focus-visible {
-      outline: none;
-    }
-  </style>
+  <link href="./shared/styles.css" rel="stylesheet">
+  <script src="./shared/auth.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
-  <!-- Main container: responsive, full height on mobile -->
-  <main>
-    <!-- Card: adapts to full viewport on mobile, contained on desktop -->
-    <div class="loading-card bg-surface-container-lowest border border-outline-variant/40 shadow-lg overflow-hidden">
-      
-      <!-- Brand Wordmark - top on mobile -->
-      <header class="brand-header flex flex-col items-center gap-1 sm:gap-2 w-full">
-        <h1 class="font-display font-bold tracking-tight flex flex-wrap items-center justify-center gap-x-2 gap-y-1
-                   text-3xl sm:text-4xl lg:text-5xl leading-tight">
+<body class="text-on-surface font-body antialiased">
+  <main class="min-h-screen flex sm:items-center sm:justify-center sm:p-4">
+    <div x-data="loader()" x-cloak
+         class="w-full min-h-screen sm:min-h-0 sm:max-w-3xl flex flex-col items-center justify-between sm:justify-center text-center
+                gap-6 sm:gap-8 px-4 py-6 sm:p-10 bg-surface-container-lowest border-y sm:border border-outline-variant/40 sm:rounded-xl shadow-lg overflow-hidden">
+
+      <header class="flex flex-col items-center gap-1 sm:gap-2 w-full pt-2 sm:pt-0">
+        <h1 class="font-display font-bold tracking-tight flex flex-wrap items-center justify-center gap-x-2 text-3xl sm:text-4xl lg:text-5xl leading-tight">
           <span class="text-primary">Hope</span>
           <span class="text-on-surface">Day Care</span>
         </h1>
-        <p class="font-body text-sm sm:text-base text-on-surface-variant max-w-md">
-          Centre Management Portal
-        </p>
+        <p class="text-sm sm:text-base text-on-surface-variant max-w-md">Centre Management Portal</p>
       </header>
 
-      <!-- Centerpiece 3D Illustration - middle on mobile -->
-      <section class="illustration-section w-full flex items-center justify-center" aria-label="Welcome illustration">
-        <img 
-          src="./assets/loading.jpg" 
-          alt="Smiling child and puppy waving beneath a sun and cloud" 
-          class="w-48 h-48 sm:w-64 sm:h-64 lg:w-80 lg:h-80 rounded-xl object-contain transition-all duration-300"
-        >
+      <section class="flex flex-1 sm:flex-none items-center justify-center w-full" aria-label="Welcome illustration">
+        <img src="./assets/loading.jpg" alt="Smiling child and puppy waving beneath a sun and cloud"
+             class="w-48 h-48 sm:w-64 sm:h-64 lg:w-80 lg:h-80 rounded-xl object-contain">
       </section>
 
-      <!-- Progress Bar & Status - bottom on mobile -->
-      <footer class="progress-footer w-full max-w-md sm:max-w-lg flex flex-col items-center gap-4 sm:gap-5 mx-auto">
-        <!-- Progress bar track -->
-        <div id="loading-progressbar" 
-             class="w-full bg-surface-container-low border border-outline-variant/40 rounded-full p-1.5 sm:p-2 shadow-sm"
-             role="progressbar" 
-             aria-valuenow="24" 
-             aria-valuemin="0" 
-             aria-valuemax="100" 
-             aria-label="Loading application">
+      <footer class="w-full max-w-md sm:max-w-lg flex flex-col items-center gap-4 sm:gap-5 pb-2 sm:pb-0">
+        <div class="w-full bg-surface-container-low border border-outline-variant/40 rounded-full p-1.5 sm:p-2 shadow-sm"
+             role="progressbar" :aria-valuenow="pct" aria-valuemin="0" aria-valuemax="100" aria-label="Loading application">
           <div class="w-full h-4 sm:h-5 bg-surface-container rounded-full overflow-hidden">
-            <div id="loading-bar-fill" 
-                 class="h-full rounded-full transition-all duration-500 ease-out" 
-                 style="width: 24%; background: linear-gradient(90deg, #F472B6 0%, #A855F7 52%, #2563EB 100%); box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35);">
-            </div>
+            <div class="progress-fill h-full rounded-full transition-all duration-500 ease-out" :style="{ width: pct + '%' }"></div>
           </div>
         </div>
 
-        <!-- Status icon + text -->
-        <div class="inline-flex items-center justify-center gap-2">
-          <span id="loading-status-icon" class="material-symbols-outlined text-xl text-primary animate-spin" aria-hidden="true">
-            progress_activity
-          </span>
-          <span id="loading-status-text" class="font-title text-base sm:text-lg font-medium text-on-surface">
-            Prefetching resources...
-          </span>
+        <div class="inline-flex items-center justify-center gap-2" aria-live="polite">
+          <span class="material-symbols-outlined text-xl" :class="done ? 'text-success' : 'text-primary animate-spin'"
+                x-text="done ? 'check_circle' : 'progress_activity'" aria-hidden="true"></span>
+          <span class="font-title text-base sm:text-lg font-medium text-on-surface" x-text="text"></span>
         </div>
 
-        <!-- Continue button (hidden initially) -->
-        <a id="loading-continue-btn" 
-           href="./pages/login/Login.html" 
-           class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 
-                  bg-primary text-on-primary font-label text-sm sm:text-base font-semibold 
-                  px-6 sm:px-8 py-2.5 sm:py-3 rounded-full shadow-md 
-                  hover:bg-primary-container active:scale-[0.98] 
-                  transition-all duration-200 ease-out
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface
-                  whitespace-nowrap">
+        <a x-show="done" x-transition.opacity href="./pages/login/Login.html" class="btn btn-primary w-full sm:w-auto sm:px-8 whitespace-nowrap">
           <span>Continue</span>
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
         </a>
       </footer>
     </div>
   </main>
-
-  <script>
-    (function () {
-      var bar = document.getElementById('loading-progressbar');
-      var fill = document.getElementById('loading-bar-fill');
-      var icon = document.getElementById('loading-status-icon');
-      var label = document.getElementById('loading-status-text');
-      var continueBtn = document.getElementById('loading-continue-btn');
-      if (!bar || !fill || !icon || !label) return;
-
-      var steps = [
-        { pct: 52, text: 'Connecting to databases...', delay: 900 },
-        { pct: 80, text: 'Syncing centre records...', delay: 1850 },
-        { pct: 100, text: 'Ready!', delay: 2750, done: true }
-      ];
-
-      steps.forEach(function (step) {
-        setTimeout(function () {
-          fill.style.width = step.pct + '%';
-          bar.setAttribute('aria-valuenow', String(step.pct));
-          label.textContent = step.text;
-          if (step.done) {
-            icon.classList.remove('animate-spin', 'text-primary');
-            icon.classList.add('text-success');
-            icon.textContent = 'check_circle';
-            if (continueBtn) continueBtn.classList.remove('hidden');
-          }
-        }, step.delay);
-      });
-    })();
-  </script>
 </body>
 </html>

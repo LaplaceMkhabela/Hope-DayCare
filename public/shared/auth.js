@@ -11,10 +11,17 @@
   var KEYS = { session: 'hdc_session' };
   // Paths are relative to /pages/<name>/ — login and signup sit at the same depth.
   var ROUTES = {
-    dashboard: '../dashboard/Dashboard.html',
     login: '../login/Login.html',
-    signup: '../signup/CreateAccount.html'
+    signup: '../signup/CreateAccount.html',
+    dashboards: {
+      parent: '../dashboard/parent_dashboard.html',
+      staff: '../dashboard/staff_dashboard.html'
+    }
   };
+
+  function dashboardFor(role) {
+    return ROUTES.dashboards[role] || ROUTES.dashboards.parent;
+  }
 
   /* ---------- storage ---------- */
   function read(key, fallback) {
@@ -86,6 +93,8 @@
 
     currentUser: function () { return read(KEYS.session, null); },
 
+    dashboardFor: dashboardFor,
+
     logout: function () { try { localStorage.removeItem(KEYS.session); } catch (e) {} },
 
     register: function (data) {
@@ -128,7 +137,14 @@
       return {
         errors: {}, formError: '', loading: false, showPassword: false,
         clearError: function (e) { if (e.target && e.target.name) delete this.errors[e.target.name]; this.formError = ''; },
-        goToDashboard: function () { window.location.href = ROUTES.dashboard; }
+        goToDashboard: function (roleOrSession) {
+          var role = roleOrSession && typeof roleOrSession === 'object' ? roleOrSession.role : roleOrSession;
+          if (!role) {
+            var user = Auth.currentUser();
+            role = user && user.role;
+          }
+          window.location.href = dashboardFor(role);
+        }
       };
     }
 
@@ -137,7 +153,10 @@
         phone: '', password: '',
         routes: ROUTES,
 
-        init: function () { if (Auth.currentUser()) window.location.replace(ROUTES.dashboard); },
+        init: function () {
+          var user = Auth.currentUser();
+          if (user) window.location.replace(dashboardFor(user.role));
+        },
 
         submit: function () {
           var self = this;
@@ -147,7 +166,7 @@
 
           self.loading = true; self.formError = '';
           Auth.login(self.phone, self.password)
-            .then(function () { self.goToDashboard(); })
+            .then(function (session) { self.goToDashboard(session); })
             .catch(function (err) { self.formError = err.message; self.loading = false; });
         }
       });
@@ -180,7 +199,10 @@
         get meta() { return steps[this.step - 1]; },
         get isLast() { return this.step === steps.length; },
 
-        init: function () { if (Auth.currentUser()) window.location.replace(ROUTES.dashboard); },
+        init: function () {
+          var user = Auth.currentUser();
+          if (user) window.location.replace(dashboardFor(user.role));
+        },
 
         back: function () { if (this.step > 1) { this.step--; this.formError = ''; } },
 
@@ -195,7 +217,7 @@
           var self = this;
           self.loading = true; self.formError = '';
           Auth.register(self.data)
-            .then(function () { self.goToDashboard(); })
+            .then(function (session) { self.goToDashboard(session); })
             .catch(function (err) {
               self.formError = err.message; self.loading = false;
               // Duplicate phone/email lives on step 2 — take the user back to fix it.

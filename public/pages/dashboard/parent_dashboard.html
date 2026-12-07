@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parent Portal — Hope Day Care</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../../shared/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link href="../../shared/styles.css" rel="stylesheet">
+  <script src="../../shared/api.js"></script>
+  <script>
+    // Role gate: only signed-in parents may use the parent portal.
+    (function () {
+      var session = null;
+      try { session = JSON.parse(localStorage.getItem('hdc_session')); } catch (e) {}
+      if (!session) { location.replace('../login/Login.html'); return; }
+      if (session.role !== 'parent') { location.replace('staff_dashboard.html'); return; }
+    })();
+  </script>
+  <script src="../../shared/parent.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body class="text-on-surface font-body antialiased">
+<div x-data="portal()" x-cloak class="min-h-screen lg:pl-64">
+
+  <div x-show="menu" @click="menu = false" class="fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
+  <aside class="fixed inset-y-0 left-0 w-64 z-40 bg-surface-container-lowest border-r border-outline-variant/40 flex flex-col justify-between p-4
+                transition-transform duration-surface-enter lg:translate-x-0" :class="menu ? 'translate-x-0' : '-translate-x-full'">
+    <div class="flex flex-col gap-6">
+      <div class="flex items-center gap-2 px-2">
+        <img src="../../assets/hope_logo.png" alt="" class="w-10 h-10 rounded-full object-cover">
+        <div class="flex flex-col"><span class="font-headline text-headline-sm">Hope Day Care</span><span class="font-label text-label-sm text-on-surface-variant">Parent portal</span></div>
+      </div>
+      <nav aria-label="Parent portal navigation" class="flex flex-col gap-1">
+        <template x-for="n in nav" :key="n.id">
+          <a :href="'#/' + n.id" :aria-current="section === n.id ? 'page' : null"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-full font-label text-label-lg transition-colors"
+             :class="section === n.id ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container'">
+            <span class="material-symbols-outlined" x-text="n.icon" aria-hidden="true"></span><span x-text="n.label"></span>
+          </a>
+        </template>
+      </nav>
+    </div>
+    <button @click="logout()" class="flex items-center gap-3 px-3 py-2.5 rounded-full text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+      <span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out
+    </button>
+  </aside>
+
+  <header class="sticky top-0 z-20 flex items-center gap-3 px-4 lg:px-8 py-3 bg-surface/90 backdrop-blur border-b border-outline-variant/40">
+    <button class="lg:hidden p-1" @click="menu = true" aria-label="Open navigation menu"><span class="material-symbols-outlined">menu</span></button>
+    <h1 class="font-headline text-headline-md" x-text="title"></h1>
+    <a href="#/apply" class="btn btn-primary ml-auto !py-1.5" x-show="section !== 'apply'"><span class="material-symbols-outlined text-[18px]">add_circle</span><span class="hidden sm:inline">Apply for a space</span></a>
+  </header>
+
+  <main class="p-4 lg:p-8 flex flex-col gap-6 max-w-4xl">
+    <div x-show="error" x-text="error" class="form-alert" role="alert"></div>
+    <div x-show="loading" class="flex items-center gap-2 text-on-surface-variant"><span class="material-symbols-outlined animate-spin">progress_activity</span>Loading…</div>
+
+    <!-- DASHBOARD -->
+    <template x-if="section === 'dashboard' && dash">
+      <div class="flex flex-col gap-6">
+        <section class="grid gap-4 sm:grid-cols-3">
+          <div class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40"><span class="font-label text-label-md text-on-surface-variant">Enrolled children</span>
+            <p class="font-headline text-headline-lg" x-text="dash.enrolled"></p><span class="text-body-sm text-on-surface-variant" x-text="dash.pending + ' pending'"></span></div>
+          <div class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40"><span class="font-label text-label-md text-on-surface-variant">Current balance</span>
+            <p class="font-headline text-headline-lg" x-text="money(dash.balance && dash.balance.amount)"></p><span class="text-body-sm text-on-surface-variant" x-text="dash.balance ? 'Due ' + dash.balance.due : 'Nothing due'"></span></div>
+          <div class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40"><span class="font-label text-label-md text-on-surface-variant">Year-to-date paid</span>
+            <p class="font-headline text-headline-lg" x-text="money(dash.ytdPaid)"></p><span class="text-body-sm text-on-surface-variant" x-text="dash.paidMonths + ' months'"></span></div>
+        </section>
+        <article class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+          <header class="flex justify-between mb-4"><h2 class="font-title text-title-md">Payments this year</h2><a href="#/payments" class="link font-label text-label-md">History</a></header>
+          <div class="grid grid-cols-12 gap-1.5" role="img" aria-label="Monthly payment status">
+            <template x-for="m in dash.months" :key="m.label">
+              <div class="flex flex-col items-center gap-1">
+                <div class="w-full h-16 rounded-sm" :class="{ 'bg-success': m.status === 'paid', 'bg-secondary': m.status === 'due', 'bg-surface-container': m.status === 'none' }"></div>
+                <span class="font-label text-label-sm text-on-surface-variant" x-text="m.label"></span>
+              </div>
+            </template>
+          </div>
+        </article>
+      </div>
+    </template>
+
+    <!-- PROFILE (view) -->
+    <section x-show="section === 'profile' && !route[1]" class="flex flex-col gap-4">
+      <div class="flex items-center gap-3 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <span class="w-12 h-12 rounded-full bg-primary/20 grid place-items-center"><span class="material-symbols-outlined">person</span></span>
+        <div class="flex-1"><span class="block text-body-sm text-on-surface-variant">Signed in as</span><span class="font-title text-title-md" x-text="me.phone"></span></div>
+        <a href="#/profile/edit" class="btn btn-secondary !py-1.5">Edit</a>
+      </div>
+      <dl class="rounded-xl bg-surface-container-lowest border border-outline-variant/40 divide-y divide-outline-variant/40">
+        <template x-for="r in [['Full name', (me.firstName || '') + ' ' + (me.surname || '')], ['Email', me.email], ['Home address', me.address], ['Emergency contact', me.emergencyName], ['Emergency phone', me.emergencyPhone]]">
+          <div class="flex justify-between gap-4 p-4"><dt class="text-on-surface-variant" x-text="r[0]"></dt><dd class="text-right" x-text="r[1] || '—'"></dd></div>
+        </template>
+      </dl>
+    </section>
+
+    <!-- PROFILE (edit) -->
+    <section x-show="section === 'profile' && route[1] === 'edit'">
+      <form @submit.prevent="saveProfile()" class="flex flex-col gap-4 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">First name</span><input class="field-input" x-model="form.firstName"></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Surname</span><input class="field-input" x-model="form.surname"></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Email</span><input type="email" class="field-input" x-model="form.email"></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Home address</span><input class="field-input" x-model="form.address"></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Emergency contact name</span><input class="field-input" x-model="form.emergencyName"></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Emergency contact phone</span><input type="tel" class="field-input" x-model="form.emergencyPhone"></label>
+        </div>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button type="button" class="btn btn-ghost" @click="pw.open = true"><span class="material-symbols-outlined text-[18px]">lock</span>Change password</button>
+          <a href="#/profile" class="btn btn-ghost md:ml-auto">Cancel</a>
+          <button class="btn btn-primary" :disabled="loading">Save details</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CHILDREN (list) -->
+    <section x-show="section === 'children' && !route[1]" class="flex flex-col gap-3">
+      <p x-show="!kids.length && !loading" class="p-6 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface-variant">No children yet. Apply for a space to get started.</p>
+      <template x-for="k in kids" :key="k.id">
+        <a :href="k.status === 'enrolled' ? '#/children/' + k.id : null" class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40"
+           :class="k.status === 'enrolled' && 'hover:bg-surface-container'">
+          <span class="w-10 h-10 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(k.name)"></span>
+          <span class="flex-1"><span class="block font-title text-title-md" x-text="k.name"></span><span class="text-body-sm text-on-surface-variant" x-text="k.note"></span></span>
+          <span class="px-3 py-1 rounded-full font-label text-label-sm capitalize" :class="k.status === 'enrolled' ? 'bg-success text-on-success' : 'bg-secondary text-on-secondary'" x-text="k.status"></span>
+        </a>
+      </template>
+    </section>
+
+    <!-- CHILD DETAIL -->
+    <template x-if="section === 'children' && route[1] && child">
+      <div class="flex flex-col gap-4">
+        <a href="#/children" class="link inline-flex items-center gap-1 font-label text-label-md"><span class="material-symbols-outlined text-[18px]">arrow_back</span>My children</a>
+        <section class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex flex-col gap-4">
+          <div class="flex items-center gap-3">
+            <span class="w-14 h-14 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(child.name)"></span>
+            <div class="flex-1"><h2 class="font-headline text-headline-md" x-text="child.name"></h2><p class="text-on-surface-variant" x-text="child.ageLabel + ' · ' + child.sex"></p></div>
+            <span class="px-3 py-1 rounded-full bg-success text-on-success font-label text-label-sm capitalize" x-text="child.status"></span>
+          </div>
+          <dl class="grid gap-3 sm:grid-cols-2">
+            <template x-for="r in [['Date of birth', child.dob], ['Enrolled since', child.enrolledSince], ['Allergies', child.allergies || 'None recorded'], ['Your relation', child.relation], ['Emergency contact', child.emergencyContact]]">
+              <div><dt class="text-body-sm text-on-surface-variant" x-text="r[0]"></dt><dd class="capitalize" x-text="r[1]"></dd></div>
+            </template>
+          </dl>
+        </section>
+        <section class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+          <div class="flex justify-between mb-3"><h2 class="font-title text-title-md">Attendance</h2>
+            <span class="font-label text-label-md" x-text="(child.present ? 'Present today' + (child.checkIn ? ' · ' + child.checkIn : '') : 'Not in today') + ' · ' + child.attendance30 + '% (30 days)'"></span></div>
+          <div class="grid grid-cols-7 gap-2 text-center" aria-label="Weekly attendance">
+            <template x-for="(d, i) in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" :key="d">
+              <div class="flex flex-col items-center gap-1"><span class="w-full h-10 rounded-sm" :class="child.week[i] ? 'bg-success' : 'bg-surface-container'"></span>
+                <span class="font-label text-label-sm text-on-surface-variant" x-text="d"></span></div>
+            </template>
+          </div>
+        </section>
+        <a href="#/payments" class="btn btn-secondary self-start">View my payments</a>
+      </div>
+    </template>
+
+    <!-- APPLY -->
+    <section x-show="section === 'apply'">
+      <form @submit.prevent="sendApplication()" class="flex flex-col gap-4 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">First name</span><input class="field-input" x-model="application.firstName" placeholder="e.g. Lethabo" required></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Surname</span><input class="field-input" x-model="application.surname" placeholder="e.g. Mokoena" required></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Date of birth</span><input type="date" class="field-input" x-model="application.dob" required></label>
+          <label class="field"><span class="font-label text-label-md text-on-surface-variant">Sex</span>
+            <select class="field-input" x-model="application.sex" required><option value="" disabled>Choose...</option><option value="female">Female</option><option value="male">Male</option></select></label>
+        </div>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Allergies (leave blank if none)</span>
+          <textarea rows="3" class="field-input" x-model="application.allergies" placeholder="e.g. Peanuts, dairy..."></textarea></label>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Your relation to the child</span>
+          <select class="field-input" x-model="application.relation"><template x-for="r in ['guardian','mother','father','grandparent','other']"><option :value="r" x-text="r"></option></template></select></label>
+        <div class="flex gap-3 pt-2"><a href="#/children" class="btn btn-ghost">Cancel</a><button class="btn btn-primary ml-auto" :disabled="loading">Send application</button></div>
+      </form>
+    </section>
+
+    <!-- PAYMENTS -->
+    <template x-if="section === 'payments' && pay">
+      <div class="flex flex-col gap-4">
+        <section class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex flex-col gap-2">
+          <div class="flex justify-between"><h2 class="font-title text-title-md" x-text="pay.current.month"></h2>
+            <span class="font-label text-label-md text-on-surface-variant" x-text="pay.current.status === 'unbilled' ? 'Unbilled' : 'Due ' + pay.current.due"></span></div>
+          <p class="font-headline text-headline-lg" x-show="pay.current.status !== 'unbilled'" x-text="money(pay.current.amount)"></p>
+          <p class="text-on-surface-variant" x-text="pay.current.note"></p>
+          <button class="link inline-flex items-center gap-1 font-label text-label-md self-start" @click="showBreakdown = !showBreakdown" :aria-expanded="showBreakdown">
+            <span class="material-symbols-outlined" x-text="showBreakdown ? 'arrow_drop_down' : 'arrow_right'"></span>Fee breakdown at current rates</button>
+          <div x-show="showBreakdown" class="flex flex-col gap-1">
+            <template x-for="b in pay.breakdown" :key="b.label"><div class="flex justify-between"><span x-text="b.label"></span><span class="font-mono text-mono-md" x-text="money(b.amount)"></span></div></template>
+          </div>
+        </section>
+        <section class="rounded-xl bg-surface-container-lowest border border-outline-variant/40 divide-y divide-outline-variant/40">
+          <h2 class="font-title text-title-md p-4">History</h2>
+          <p x-show="!pay.history.length" class="p-4 text-on-surface-variant">No payments yet.</p>
+          <template x-for="h in pay.history" :key="h.month">
+            <div class="flex items-center gap-3 p-4"><span class="flex-1"><span class="block" x-text="h.month"></span><span class="text-body-sm text-on-surface-variant" x-text="h.paidOn ? 'Paid ' + h.paidOn : 'Due'"></span></span>
+              <span class="font-mono text-mono-md" x-text="money(h.amount)"></span>
+              <span class="px-3 py-1 rounded-full font-label text-label-sm capitalize" :class="h.status === 'paid' ? 'bg-success text-on-success' : 'bg-error text-on-error'" x-text="h.status"></span></div>
+          </template>
+        </section>
+      </div>
+    </template>
+  </main>
+
+  <!-- Change-password dialog -->
+  <div x-show="pw.open" class="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" @keydown.escape.window="pw.open = false" role="dialog" aria-modal="true" aria-label="Change password">
+    <form @submit.prevent="changePassword()" @click.outside="pw.open = false" class="w-full max-w-sm flex flex-col gap-4 p-6 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+      <h2 class="font-headline text-headline-sm">Change password</h2>
+      <div x-show="pw.error" x-text="pw.error" class="form-alert" role="alert"></div>
+      <label class="field"><span class="font-label text-label-md text-on-surface-variant">Current password</span><input type="password" class="field-input" x-model="pw.current" autocomplete="current-password" required></label>
+      <label class="field"><span class="font-label text-label-md text-on-surface-variant">New password (8+ characters, a letter and a number)</span><input type="password" class="field-input" x-model="pw.next" autocomplete="new-password" required></label>
+      <div class="flex gap-3"><button type="button" class="btn btn-ghost" @click="pw.open = false">Cancel</button><button class="btn btn-primary ml-auto">Update</button></div>
+    </form>
+  </div>
+
+  <div x-show="toast" x-transition class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg" x-text="toast"></div>
+</div>
+</body>
+</html>

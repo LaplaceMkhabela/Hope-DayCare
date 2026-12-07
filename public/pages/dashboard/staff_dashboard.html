@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Hope Day Care</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../../shared/tailwind-config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link href="../../shared/styles.css" rel="stylesheet">
+  <script src="../../shared/api.js"></script>
+  <script src="../../shared/dashboard.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body class="text-on-surface font-body antialiased">
+<div x-data="app()" x-cloak class="min-h-screen lg:pl-64">
+
+  <!-- Sidebar (drawer below lg, fixed rail at lg+) — one nav for every screen size -->
+  <div x-show="menu" @click="menu = false" class="fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
+  <aside class="fixed inset-y-0 left-0 w-64 z-40 bg-surface-container-lowest border-r border-outline-variant/40 flex flex-col justify-between p-4
+                transition-transform duration-surface-enter lg:translate-x-0" :class="menu ? 'translate-x-0' : '-translate-x-full'">
+    <div class="flex flex-col gap-6">
+      <div class="flex items-center gap-2 px-2">
+        <img src="../../assets/hope_logo.png" alt="" class="w-10 h-10 rounded-full object-cover">
+        <span class="font-headline text-headline-sm">Hope Day Care</span>
+      </div>
+      <nav aria-label="Main navigation" class="flex flex-col gap-1">
+        <template x-for="n in nav" :key="n.id">
+          <a :href="'#/' + n.id" :aria-current="view === n.id ? 'page' : null"
+             class="flex items-center gap-3 px-3 py-2.5 rounded-full font-label text-label-lg transition-colors"
+             :class="view === n.id ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container'">
+            <span class="material-symbols-outlined" x-text="n.icon" aria-hidden="true"></span><span x-text="n.label"></span>
+          </a>
+        </template>
+      </nav>
+    </div>
+    <button @click="logout()" class="flex items-center gap-3 px-3 py-2.5 rounded-full text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+      <span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out
+    </button>
+  </aside>
+
+  <!-- Top bar -->
+  <header class="sticky top-0 z-20 flex items-center gap-3 px-4 lg:px-8 py-3 bg-surface/90 backdrop-blur border-b border-outline-variant/40">
+    <button class="lg:hidden p-1" @click="menu = true" aria-label="Open navigation menu"><span class="material-symbols-outlined">menu</span></button>
+    <h1 class="font-headline text-headline-md" x-text="title"></h1>
+    <span class="ml-auto font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
+  </header>
+
+  <main class="p-4 lg:p-8 flex flex-col gap-6 max-w-5xl">
+    <div x-show="error" x-text="error" class="form-alert" role="alert"></div>
+    <div x-show="loading" class="flex items-center gap-2 text-on-surface-variant"><span class="material-symbols-outlined animate-spin">progress_activity</span>Loading…</div>
+
+    <!-- DASHBOARD -->
+    <template x-if="view === 'dashboard' && d">
+      <div class="flex flex-col gap-6">
+        <section class="grid gap-4 sm:grid-cols-3">
+          <template x-for="s in [['Total enrolled', d.enrolled], ['Pending applications', d.pending], ['Boys / Girls', d.boys + 'B · ' + d.girls + 'G']]">
+            <div class="auth-card !block p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+              <span class="font-label text-label-md text-on-surface-variant" x-text="s[0]"></span>
+              <p class="font-headline text-headline-lg" x-text="s[1]"></p>
+            </div>
+          </template>
+        </section>
+        <div class="grid gap-4 lg:grid-cols-3">
+          <article class="lg:col-span-2 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+            <header class="flex items-center justify-between mb-4">
+              <h2 class="font-title text-title-md">Attendance trend</h2>
+              <div class="flex gap-1 p-1 rounded-full bg-surface-container" role="tablist">
+                <template x-for="t in ['daily', 'monthly']">
+                  <button role="tab" :aria-selected="trend === t" @click="trend = t" x-text="t" class="px-3 py-1 rounded-full capitalize font-label text-label-sm"
+                          :class="trend === t ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"></button>
+                </template>
+              </div>
+            </header>
+            <div class="flex items-end gap-2 h-44">
+              <template x-for="b in bars" :key="b.label">
+                <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                  <span class="font-mono text-mono-sm" x-text="b.pct + '%'"></span>
+                  <div class="w-full rounded-t-sm bg-primary" :style="{ height: b.pct * 0.8 + '%' }"></div>
+                  <span class="font-label text-label-sm text-on-surface-variant" x-text="b.label"></span>
+                </div>
+              </template>
+            </div>
+          </article>
+          <article class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex flex-col gap-2">
+            <h2 class="font-title text-title-md">Revenue</h2>
+            <span class="font-label text-label-sm text-on-surface-variant">Year to date</span>
+            <p class="font-headline text-headline-lg" x-text="money(d.revenueYtd)"></p>
+            <span class="font-label text-label-sm text-on-surface-variant" x-text="'Avg/mo · ' + money(d.avgMonthly)"></span>
+            <a href="#/payments" class="btn btn-secondary mt-auto">View payments</a>
+          </article>
+        </div>
+      </div>
+    </template>
+
+    <!-- ATTENDANCE -->
+    <section x-show="view === 'attendance'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <input type="date" x-model="date" @change="load()" class="field-input !w-auto" aria-label="Attendance date">
+        <input type="search" x-model="q" placeholder="Search child's name" class="field-input !w-auto flex-1 min-w-40">
+        <button class="btn btn-primary" @click="saveAttendance()" :disabled="!dirty || loading">Save attendance</button>
+      </div>
+      <p class="font-label text-label-md text-on-surface-variant" x-text="presentCount + ' of ' + roll.length + ' present' + (dirty ? ' · not saved yet' : '')"></p>
+      <div class="grid gap-3 md:grid-cols-2">
+        <template x-for="r in filteredRoll" :key="r.childId">
+          <button type="button" @click="toggle(r)" :aria-pressed="r.present"
+                  class="flex items-center gap-3 p-4 rounded-xl border text-left transition-colors"
+                  :class="r.present ? 'bg-success/10 border-success/40' : 'bg-surface-container-lowest border-outline-variant/40'">
+            <span class="w-10 h-10 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(r.name)"></span>
+            <span class="flex-1"><span class="block font-title text-title-md" x-text="r.name"></span>
+              <span class="text-body-sm text-on-surface-variant" x-text="r.checkedInAt ? 'Checked in ' + r.checkedInAt : 'Not checked in'"></span></span>
+            <span class="material-symbols-outlined" :class="r.present ? 'text-success' : 'text-outline'" x-text="r.present ? 'check_circle' : 'radio_button_unchecked'"></span>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <!-- CHILDREN -->
+    <section x-show="view === 'children'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex gap-1 p-1 rounded-full bg-surface-container" role="tablist">
+          <template x-for="s in ['enrolled', 'pending', 'withdrawn']">
+            <button role="tab" :aria-selected="status === s" @click="status = s; load()" class="px-3 py-1 rounded-full capitalize font-label text-label-md"
+                    :class="status === s ? 'bg-primary text-on-primary' : 'text-on-surface-variant'" x-text="s + ' (' + (kids.counts[s] || 0) + ')'"></button>
+          </template>
+        </div>
+        <input type="search" x-model.debounce.300ms="q" @input="load()" placeholder="Search by name" class="field-input !w-auto flex-1 min-w-40">
+      </div>
+      <p x-show="!kids.items.length && !loading" class="text-on-surface-variant">No children in this list.</p>
+      <div class="grid gap-3 md:grid-cols-2">
+        <template x-for="c in kids.items" :key="c.id">
+          <div class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+            <span class="w-10 h-10 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(c.name)"></span>
+            <span><span class="block font-title text-title-md" x-text="c.name"></span>
+              <span class="text-body-sm text-on-surface-variant" x-text="c.parent ? c.parent + ' · ' + c.relation : 'No parent linked'"></span></span>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section x-show="view === 'payments'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <input type="month" x-model="month" @change="load()" class="field-input !w-auto" aria-label="Payment month">
+        <button class="btn btn-secondary" @click="generate()" :disabled="loading">Generate monthly payments</button>
+      </div>
+      <article class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <span class="font-label text-label-md text-on-surface-variant">Collected</span>
+        <p class="font-headline text-headline-lg" x-text="money(pay.summary.collected)"></p>
+        <p class="text-body-sm text-on-surface-variant" x-text="'Out of ' + money(pay.summary.expected) + ' expected'"></p>
+        <div class="h-2 mt-3 rounded-full bg-surface-container overflow-hidden"><div class="h-full progress-fill" :style="{ width: Math.min(100, (pay.summary.collected / (pay.summary.expected || 1)) * 100) + '%' }"></div></div>
+      </article>
+      <div class="flex gap-1 p-1 rounded-full bg-surface-container self-start" role="tablist">
+        <template x-for="f in ['all', 'paid', 'unpaid']">
+          <button role="tab" @click="payFilter = f" class="px-3 py-1 rounded-full capitalize font-label text-label-md" x-text="f"
+                  :class="payFilter === f ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"></button>
+        </template>
+      </div>
+      <template x-for="r in records" :key="r.id">
+        <article class="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+          <div class="flex-1 min-w-40"><h2 class="font-title text-title-md" x-text="r.parent"></h2><p class="text-body-sm text-on-surface-variant" x-text="r.phone"></p></div>
+          <div class="text-right"><span class="block font-mono text-mono-md" x-text="money(r.amount)"></span>
+            <span class="text-body-sm text-on-surface-variant" x-text="r.status === 'paid' ? (r.method || '') + ' · ' + r.paidOn : 'Due ' + r.due"></span></div>
+          <span class="px-3 py-1 rounded-full font-label text-label-sm" :class="r.status === 'paid' ? 'bg-success text-on-success' : 'bg-error text-on-error'" x-text="r.status"></span>
+          <button x-show="r.status !== 'paid'" class="btn btn-secondary !py-1.5" @click="markPaid(r)">Mark paid</button>
+        </article>
+      </template>
+    </section>
+
+    <!-- STAFF -->
+    <section x-show="view === 'staff'" class="grid gap-3 md:grid-cols-2">
+      <template x-for="s in staff.items" :key="s.id">
+        <article class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+          <span class="w-12 h-12 rounded-full bg-secondary/20 grid place-items-center font-label" x-text="initials(s.name)"></span>
+          <div class="flex-1"><h2 class="font-title text-title-md" x-text="s.name"></h2><p class="text-body-sm text-on-surface-variant" x-text="s.jobTitle + ' · ' + s.phone"></p></div>
+          <span class="px-3 py-1 rounded-full bg-surface-container font-label text-label-sm" x-text="s.role"></span>
+        </article>
+      </template>
+    </section>
+
+    <!-- FEES -->
+    <section x-show="view === 'fees'" class="grid gap-6 md:grid-cols-2">
+      <form @submit.prevent="saveFees()" class="flex flex-col gap-4 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <h2 class="font-title text-title-md">Configuration</h2>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Base monthly fee (R)</span>
+          <input type="number" step="0.01" min="0" x-model.number="fees.baseFee" class="field-input"></label>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Additional child discount (%)</span>
+          <input type="number" step="0.01" min="0" max="100" x-model.number="fees.discountPct" class="field-input"></label>
+        <button class="btn btn-primary" :disabled="loading">Save settings</button>
+      </form>
+      <div class="flex flex-col gap-2 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <h2 class="font-title text-title-md">Monthly fee preview</h2>
+        <template x-for="p in preview" :key="p.n">
+          <div class="flex justify-between"><span x-text="p.n + (p.n === 1 ? ' child' : ' children')"></span><span class="font-mono text-mono-md" x-text="money(p.total)"></span></div>
+        </template>
+      </div>
+    </section>
+
+    <!-- AI ASSIST -->
+    <section x-show="view === 'ai'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap gap-2">
+        <template x-for="p in ['Who is absent today?', 'Total unpaid fees', 'Draft parent reminder', 'Staff on duty']">
+          <button class="btn btn-secondary !py-1.5" @click="ask(p)" x-text="p"></button>
+        </template>
+      </div>
+      <div class="flex flex-col gap-3">
+        <template x-for="(m, i) in chat" :key="i">
+          <p class="max-w-[85%] p-3 rounded-xl whitespace-pre-line" x-text="m.text"
+             :class="m.role === 'me' ? 'self-end bg-primary text-on-primary' : 'bg-surface-container-lowest border border-outline-variant/40'"></p>
+        </template>
+        <p x-show="thinking" class="text-on-surface-variant">Thinking…</p>
+      </div>
+      <form @submit.prevent="ask()" class="flex gap-2">
+        <input type="text" x-model="msg" placeholder="Ask Hope AI..." autocomplete="off" class="field-input flex-1" aria-label="Ask Hope AI">
+        <button class="btn btn-primary" :disabled="thinking" aria-label="Send message"><span class="material-symbols-outlined">arrow_upward</span></button>
+      </form>
+    </section>
+  </main>
+
+  <div x-show="toast" x-transition class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg" x-text="toast"></div>
+</div>
+</body>
+</html>

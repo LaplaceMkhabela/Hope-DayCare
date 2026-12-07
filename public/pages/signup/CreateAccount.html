@@ -5,594 +5,165 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Create Account — Hope Day Care</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    /** @type {import('tailwindcss').Config} */
-    globalThis.tailwind = globalThis.tailwind || {};
-    globalThis.tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            'primary': '#C4B5FD',
-            'on-primary': '#181424',
-            'primary-container': '#D2B8FF',
-            'on-primary-container': '#181424',
-            'secondary': '#FDE047',
-            'on-secondary': '#16171C',
-            'secondary-container': '#FDE047',
-            'on-secondary-container': '#16171C',
-            'tertiary': '#8BE0FC',
-            'on-tertiary': '#0D1A21',
-            'tertiary-container': '#8BE0FC',
-            'on-tertiary-container': '#0D1A21',
-            'accent-coral': '#FF9F68',
-            'on-accent-coral': '#1F140E',
-            'success': '#9EE84C',
-            'on-success': '#131710',
-            'success-container': '#9EE84C',
-            'on-success-container': '#131710',
-            'error': '#FCA5A5',
-            'on-error': '#2B0D0D',
-            'error-container': '#FCA5A5',
-            'on-error-container': '#2B0D0D',
-            'background': '#1F2128',
-            'on-background': '#F5F6FA',
-            'surface': '#1F2128',
-            'surface-dim': '#16181D',
-            'surface-bright': '#343845',
-            'surface-container-lowest': '#2C2F3A',
-            'surface-container-low': '#262933',
-            'surface-container': '#343845',
-            'surface-container-high': '#3F4454',
-            'surface-container-highest': '#4A5063',
-            'on-surface': '#F5F6FA',
-            'surface-variant': '#3D4250',
-            'on-surface-variant': '#C2C8D6',
-            'outline': '#8B94A7',
-            'outline-variant': '#3F4454',
-            'inverse-surface': '#F5F6FA',
-            'inverse-on-surface': '#1F2128',
-            'inverse-primary': '#5B3FD9',
-            'shadow': '#000000',
-            'scrim': '#000000',
-          },
-          borderRadius: {
-            'sm': '8px',
-            'DEFAULT': '14px',
-            'md': '14px',
-            'lg': '20px',
-            'xl': '24px',
-            'full': '9999px',
-          },
-          spacing: {
-            'xs': '4px',
-            'sm': '8px',
-            'md': '12px',
-            'lg': '16px',
-            'xl': '24px',
-            '2xl': '32px',
-            'section': '24px',
-            'page-margin': '16px',
-          },
-          fontFamily: {
-            'display': ['"Wix Madefor Display"', 'sans-serif'],
-            'headline': ['"Wix Madefor Display"', 'sans-serif'],
-            'title': ['"Radio Canada Big"', 'sans-serif'],
-            'body': ['"Radio Canada Big"', 'sans-serif'],
-            'label': ['"Radio Canada Big"', 'sans-serif'],
-            'mono': ['"Spline Sans Mono"', 'monospace'],
-          },
-          fontSize: {
-            'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
-            'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
-            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
-            'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
-            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
-            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-            'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
-            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
-            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
-            'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
-            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
-            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
-          },
-          transitionDuration: {
-            'state-change': '120ms',
-            'surface-enter': '240ms',
-            'surface-exit': '160ms',
-          },
-          transitionDelay: {
-            'state-change': '0ms',
-            'surface-enter': '0ms',
-            'surface-exit': '0ms',
-          },
-          transitionTimingFunction: {
-            'state-change': 'ease-out',
-            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-            'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-          },
-        },
-      },
-    };
-    if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-  </script>
+  <script src="../../shared/tailwind-config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
-
-    /* ===== BASE ===== */
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-    }
-    body {
-      background-color: #1F2128;
-      min-height: 100vh;
-    }
-
-    /* Full viewport shell with relative positioning for the SVG backdrop */
-    .signup-shell {
-      position: relative;
-      min-height: 100vh;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    /* Background SVG fills the shell absolutely */
-    .signup-bg-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      opacity: 0.35;
-      z-index: 0;
-    }
-
-    /* Layout wrapper above the SVG */
-    .signup-layout {
-      position: relative;
-      z-index: 1;
-      min-height: 100vh;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    /* ===== MOBILE LAYOUT (default) ===== */
-    .mobile-layout {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 100vh;
-      padding: 24px 16px;
-      box-sizing: border-box;
-    }
-
-    /* Desktop layout hidden by default */
-    .desktop-layout {
-      display: none;
-    }
-
-    /* Form focus reset */
-    input:focus,
-    select:focus {
-      outline: none;
-    }
-
-    /* ===== DESKTOP LAYOUT (≥ 768px) ===== */
-    @media (min-width: 768px) {
-      .mobile-layout {
-        display: none;
-      }
-
-      .desktop-layout {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 32px;
-        box-sizing: border-box;
-      }
-
-      .desktop-card {
-        display: flex;
-        flex-direction: column;
-        gap: 24px;
-        width: 100%;
-        max-width: 42rem; /* 2xl ≈ 672px, matches max-w-2xl */
-        background: rgba(44, 47, 58, 0.95);
-        border: 1px solid rgba(63, 68, 84, 0.4);
-        border-radius: 24px;
-        padding: 32px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-      }
-    }
-  </style>
+  <link href="../../shared/styles.css" rel="stylesheet">
+  <script src="../../shared/auth.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
-  <div class="signup-shell">
-    <!-- Shared background SVG -->
-    <svg class="signup-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="signup-wave-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#5B3FD9" stop-opacity="0.45"></stop>
-          <stop offset="55%" stop-color="#2C2F3A" stop-opacity="0.2"></stop>
-          <stop offset="100%" stop-color="#C4B5FD" stop-opacity="0.28"></stop>
-        </linearGradient>
-      </defs>
-      <path d="M0,260 C200,180 400,380 700,300 C900,250 1100,180 1440,220 L1440,900 L0,900 Z" fill="url(#signup-wave-grad)"></path>
-      <path d="M0,520 C300,440 600,620 900,520 C1100,460 1300,500 1440,480 L1440,900 L0,900 Z" fill="#5B3FD9" fill-opacity="0.18"></path>
-    </svg>
+<body class="auth-bg text-on-surface font-body antialiased">
+  <div class="min-h-screen flex md:items-center md:justify-center md:p-8">
 
-    <!-- ========== MOBILE LAYOUT ========== -->
-    <div class="signup-layout mobile-layout">
-      <!-- Top brand -->
-      <header class="flex flex-col items-center gap-2 pt-1">
-        <img src="../../assets/hope_logo.png" alt="Hope Day Care logo" class="w-16 h-16 rounded-full object-cover shadow-md">
-        <p class="font-headline text-headline-sm text-on-surface">Hope Day Care</p>
+    <div x-data="signupForm()" x-cloak
+         class="auth-card w-full max-w-2xl min-h-screen md:min-h-0 flex flex-col gap-6 p-6 md:p-8">
+
+      <!-- Brand -->
+      <header class="flex flex-col items-center gap-2 pt-1
+                     md:flex-row md:justify-between md:pt-0 md:pb-4 md:border-b md:border-outline-variant/30">
+        <div class="flex flex-col items-center gap-2 md:flex-row">
+          <img src="../../assets/hope_logo.png" alt="Hope Day Care logo"
+               class="w-16 h-16 md:w-10 md:h-10 rounded-full object-cover shadow-md shrink-0">
+          <span class="font-headline text-headline-sm text-on-surface">Hope Day Care</span>
+        </div>
+        <a :href="routes.login" class="hidden md:inline font-label text-label-md text-primary hover:underline">Back to Log In</a>
       </header>
 
-      <!-- Main form area -->
-      <main class="w-full flex flex-col gap-6 my-auto py-6">
-        <!-- Progress header -->
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-3">
-            <span id="step-counter-m" class="font-label text-label-md text-primary tabular-nums">Step 1 of 5</span>
-            <span id="step-label-m" class="font-label text-label-sm text-on-surface-variant">Personal info</span>
-          </div>
-          <div class="grid grid-cols-5 gap-1" role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="5" aria-label="Account creation progress">
-            <span class="step-dot-m h-1.5 rounded-full bg-primary transition-colors duration-state-change"></span>
-            <span class="step-dot-m h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-m h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-m h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-m h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-          </div>
-        </div>
+      <main class="flex flex-1 flex-col gap-6 md:flex-none">
+        <div class="my-auto md:my-0 flex flex-col gap-6">
 
-        <h1 id="step-heading-m" class="font-display text-display-lg-mobile text-on-surface">Create account</h1>
-
-        <form id="signup-form-m" action="../dashboard/Dashboard.html" class="flex flex-col gap-6">
-          <!-- Step 1 -->
-          <div class="form-step-m flex flex-col gap-4" data-step="1">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">First name</span>
-              <input type="text" name="firstName" placeholder="First name" autocomplete="given-name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Surname</span>
-              <input type="text" name="surname" placeholder="Surname" autocomplete="family-name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
-
-          <!-- Step 2 -->
-          <div class="form-step-m hidden flex flex-col gap-4" data-step="2">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Phone number</span>
-              <input type="tel" inputmode="tel" name="phone" placeholder="Phone number" autocomplete="tel" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Email address</span>
-              <input type="email" name="email" placeholder="Email address" autocomplete="email" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
-
-          <!-- Step 3 -->
-          <div class="form-step-m hidden flex flex-col gap-4" data-step="3">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Street Address</span>
-              <input type="text" name="street" placeholder="Street Address" autocomplete="street-address" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Province</span>
-              <select name="province" autocomplete="address-level1" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
-                <option value disabled selected class="bg-surface-container-lowest text-on-surface-variant">Province</option>
-                <option value="EC" class="bg-surface-container-lowest text-on-surface">Eastern Cape</option>
-                <option value="FS" class="bg-surface-container-lowest text-on-surface">Free State</option>
-                <option value="GP" class="bg-surface-container-lowest text-on-surface">Gauteng</option>
-                <option value="KZN" class="bg-surface-container-lowest text-on-surface">KwaZulu-Natal</option>
-                <option value="LP" class="bg-surface-container-lowest text-on-surface">Limpopo</option>
-                <option value="MP" class="bg-surface-container-lowest text-on-surface">Mpumalanga</option>
-                <option value="NC" class="bg-surface-container-lowest text-on-surface">Northern Cape</option>
-                <option value="NW" class="bg-surface-container-lowest text-on-surface">North West</option>
-                <option value="WC" class="bg-surface-container-lowest text-on-surface">Western Cape</option>
-              </select>
-            </label>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="flex flex-col gap-1 w-full">
-                <span class="sr-only">City</span>
-                <input type="text" name="city" placeholder="City" autocomplete="address-level2" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-              </label>
-              <label class="flex flex-col gap-1 w-full">
-                <span class="sr-only">Postal Code</span>
-                <input type="text" inputmode="numeric" name="postalCode" placeholder="Postal Code" autocomplete="postal-code" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-              </label>
+          <!-- Progress -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-label text-label-md text-primary tabular-nums" x-text="'Step ' + step + ' of ' + total"></span>
+              <span class="font-label text-label-sm text-on-surface-variant" x-text="meta.label"></span>
+            </div>
+            <div class="grid grid-cols-5 gap-1" role="progressbar" :aria-valuenow="step" aria-valuemin="1" :aria-valuemax="total"
+                 aria-label="Account creation progress">
+              <template x-for="n in total" :key="n">
+                <span class="h-1.5 rounded-full transition-colors duration-state-change"
+                      :class="n <= step ? 'bg-primary' : 'bg-surface-container-high'"></span>
+              </template>
             </div>
           </div>
 
-          <!-- Step 4 -->
-          <div class="form-step-m hidden flex flex-col gap-4" data-step="4">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Emergency contact name</span>
-              <input type="text" name="emergencyName" placeholder="Emergency contact name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Emergency contact phone</span>
-              <input type="tel" inputmode="tel" name="emergencyPhone" placeholder="Emergency phone number" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-            </label>
-          </div>
+          <h1 class="font-display text-display-lg-mobile text-on-surface" x-text="meta.title"></h1>
 
-          <!-- Step 5 -->
-          <div class="form-step-m hidden flex flex-col gap-4" data-step="5">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Password</span>
-              <input type="password" name="password" placeholder="Password" autocomplete="new-password" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="sr-only">Confirm password</span>
-              <input type="password" name="confirmPassword" placeholder="Confirm password" autocomplete="new-password" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
+          <form @submit.prevent="next()" @input="clearError($event)" novalidate class="flex flex-col gap-6">
+            <div x-show="formError" x-text="formError" class="form-alert" role="alert"></div>
 
-          <!-- Actions -->
-          <div class="flex items-center gap-3 pt-2">
-            <button id="prev-btn-m" type="button" class="hidden inline-flex items-center justify-center bg-surface-container-lowest border border-outline-variant/60 text-on-surface font-label text-label-lg px-6 py-3 rounded-full hover:bg-surface-container active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              Back
-            </button>
-            <button id="next-btn-m" type="button" class="flex-1 inline-flex items-center justify-center gap-1 bg-primary text-on-primary font-label text-label-lg px-6 py-3 rounded-full shadow-md hover:bg-primary-container active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-              <span id="next-btn-label-m">Next</span>
-              <span id="next-btn-icon-m" class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-            </button>
-          </div>
-        </form>
+            <!-- Step 1 -->
+            <div x-show="step === 1" class="grid gap-4 md:grid-cols-2">
+              <label class="field">
+                <span class="field-label">First name</span>
+                <input type="text" name="firstName" x-model="data.firstName" placeholder="First name" autocomplete="given-name" class="field-input" :aria-invalid="!!errors.firstName">
+                <p class="field-error" x-show="errors.firstName" x-text="errors.firstName"></p>
+              </label>
+              <label class="field">
+                <span class="field-label">Surname</span>
+                <input type="text" name="surname" x-model="data.surname" placeholder="Surname" autocomplete="family-name" class="field-input" :aria-invalid="!!errors.surname">
+                <p class="field-error" x-show="errors.surname" x-text="errors.surname"></p>
+              </label>
+            </div>
+
+            <!-- Step 2 -->
+            <div x-show="step === 2" class="grid gap-4 md:grid-cols-2">
+              <label class="field">
+                <span class="field-label">Phone number</span>
+                <input type="tel" inputmode="tel" name="phone" x-model="data.phone" placeholder="Phone number" autocomplete="tel" class="field-input tabular-nums" :aria-invalid="!!errors.phone">
+                <p class="field-error" x-show="errors.phone" x-text="errors.phone"></p>
+              </label>
+              <label class="field">
+                <span class="field-label">Email address</span>
+                <input type="email" name="email" x-model="data.email" placeholder="Email address" autocomplete="email" class="field-input" :aria-invalid="!!errors.email">
+                <p class="field-error" x-show="errors.email" x-text="errors.email"></p>
+              </label>
+            </div>
+
+            <!-- Step 3 -->
+            <div x-show="step === 3" class="grid gap-4 md:grid-cols-2">
+              <label class="field">
+                <span class="field-label">Street address</span>
+                <input type="text" name="street" x-model="data.street" placeholder="Street address" autocomplete="street-address" class="field-input" :aria-invalid="!!errors.street">
+                <p class="field-error" x-show="errors.street" x-text="errors.street"></p>
+              </label>
+              <label class="field">
+                <span class="field-label">Province</span>
+                <select name="province" x-model="data.province" autocomplete="address-level1" class="field-input" :aria-invalid="!!errors.province">
+                  <option value="" disabled>Province</option>
+                  <template x-for="p in provinces" :key="p.code">
+                    <option :value="p.code" x-text="p.name"></option>
+                  </template>
+                </select>
+                <p class="field-error" x-show="errors.province" x-text="errors.province"></p>
+              </label>
+              <div class="grid grid-cols-2 gap-3 md:gap-4 md:col-span-2">
+                <label class="field">
+                  <span class="field-label">City</span>
+                  <input type="text" name="city" x-model="data.city" placeholder="City" autocomplete="address-level2" class="field-input" :aria-invalid="!!errors.city">
+                  <p class="field-error" x-show="errors.city" x-text="errors.city"></p>
+                </label>
+                <label class="field">
+                  <span class="field-label">Postal code</span>
+                  <input type="text" inputmode="numeric" maxlength="4" name="postalCode" x-model="data.postalCode" placeholder="Postal code" autocomplete="postal-code" class="field-input tabular-nums" :aria-invalid="!!errors.postalCode">
+                  <p class="field-error" x-show="errors.postalCode" x-text="errors.postalCode"></p>
+                </label>
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div x-show="step === 4" class="grid gap-4 md:grid-cols-2">
+              <label class="field">
+                <span class="field-label">Emergency contact name</span>
+                <input type="text" name="emergencyName" x-model="data.emergencyName" placeholder="Emergency contact name" class="field-input" :aria-invalid="!!errors.emergencyName">
+                <p class="field-error" x-show="errors.emergencyName" x-text="errors.emergencyName"></p>
+              </label>
+              <label class="field">
+                <span class="field-label">Emergency phone number</span>
+                <input type="tel" inputmode="tel" name="emergencyPhone" x-model="data.emergencyPhone" placeholder="Emergency phone number" class="field-input tabular-nums" :aria-invalid="!!errors.emergencyPhone">
+                <p class="field-error" x-show="errors.emergencyPhone" x-text="errors.emergencyPhone"></p>
+              </label>
+            </div>
+
+            <!-- Step 5 -->
+            <div x-show="step === 5" class="grid gap-4 md:grid-cols-2">
+              <label class="field">
+                <span class="field-label">Password</span>
+                <input :type="showPassword ? 'text' : 'password'" name="password" x-model="data.password" placeholder="Password" autocomplete="new-password" class="field-input has-toggle" :aria-invalid="!!errors.password">
+                <button type="button" class="field-toggle" @click="showPassword = !showPassword" :aria-label="showPassword ? 'Hide passwords' : 'Show passwords'">
+                  <span class="material-symbols-outlined text-[20px]" x-text="showPassword ? 'visibility_off' : 'visibility'" aria-hidden="true"></span>
+                </button>
+                <p class="field-error" x-show="errors.password" x-text="errors.password"></p>
+              </label>
+              <label class="field">
+                <span class="field-label">Confirm password</span>
+                <input :type="showPassword ? 'text' : 'password'" name="confirmPassword" x-model="data.confirmPassword" placeholder="Confirm password" autocomplete="new-password" class="field-input" :aria-invalid="!!errors.confirmPassword">
+                <p class="field-error" x-show="errors.confirmPassword" x-text="errors.confirmPassword"></p>
+              </label>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3 pt-2 md:pt-0">
+              <button type="button" class="btn btn-ghost" x-show="step > 1" @click="back()" :disabled="loading">
+                <span class="material-symbols-outlined text-[18px] hidden md:inline" aria-hidden="true">arrow_back</span>
+                Back
+              </button>
+              <button type="submit" class="btn btn-primary flex-1 md:flex-none md:ml-auto md:px-8" :disabled="loading">
+                <span class="material-symbols-outlined text-[18px] animate-spin" x-show="loading" aria-hidden="true">progress_activity</span>
+                <span x-text="loading ? 'Creating…' : (isLast ? 'Create account' : 'Next')">Next</span>
+                <span class="material-symbols-outlined text-[18px]" x-show="!loading" x-text="isLast ? 'check' : 'arrow_forward'" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
+        </div>
       </main>
 
-      <!-- Bottom existing account prompt -->
-      <footer class="flex flex-col items-center gap-3 pb-1">
+      <!-- Phones only: desktop has "Back to Log In" in the header -->
+      <footer class="flex flex-col items-center gap-3 pb-1 md:hidden">
         <p class="font-body text-body-sm text-on-surface-variant">Already have an account?</p>
-        <a href="../login/Login.html" class="inline-flex items-center justify-center bg-surface-container-lowest border border-outline-variant/60 text-primary font-label text-label-lg px-8 py-3 rounded-full shadow-sm hover:bg-surface-container active:scale-[0.98] transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          Log In
-        </a>
+        <a :href="routes.login" class="btn btn-secondary px-8">Log In</a>
       </footer>
     </div>
-
-    <!-- ========== DESKTOP LAYOUT ========== -->
-    <div class="signup-layout desktop-layout">
-      <div class="desktop-card">
-        <!-- Header with brand + back link -->
-        <header class="flex items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
-          <div class="flex items-center gap-2">
-            <img src="../../assets/hope_logo.png" alt="Hope Day Care logo" class="w-10 h-10 rounded-full object-cover shrink-0">
-            <span class="font-headline text-headline-sm text-on-surface">Hope Day Care</span>
-          </div>
-          <a href="../login/Login.html" class="font-label text-label-md text-primary hover:underline">Back to Log In</a>
-        </header>
-
-        <!-- Progress -->
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-3">
-            <span id="step-counter-d" class="font-label text-label-md text-primary tabular-nums">Step 1 of 5</span>
-            <span id="step-label-d" class="font-label text-label-sm text-on-surface-variant">Personal info</span>
-          </div>
-          <div class="grid grid-cols-5 gap-1" role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="5" aria-label="Account creation progress">
-            <span class="step-dot-d h-1.5 rounded-full bg-primary transition-colors duration-state-change"></span>
-            <span class="step-dot-d h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-d h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-d h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-            <span class="step-dot-d h-1.5 rounded-full bg-surface-container-high transition-colors duration-state-change"></span>
-          </div>
-        </div>
-
-        <h1 id="step-heading-d" class="font-display text-display-lg-mobile text-on-surface">Create account</h1>
-
-        <form id="signup-form-d" action="../dashboard-desktop/Dashboard.html" class="flex flex-col gap-6">
-          <!-- Step 1 -->
-          <div class="form-step-d grid grid-cols-2 gap-4" data-step="1">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">First name</span>
-              <input type="text" name="firstName" placeholder="First name" autocomplete="given-name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Surname</span>
-              <input type="text" name="surname" placeholder="Surname" autocomplete="family-name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
-
-          <!-- Step 2 -->
-          <div class="form-step-d hidden grid grid-cols-2 gap-4" data-step="2">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Phone number</span>
-              <input type="tel" inputmode="tel" name="phone" placeholder="Phone number" autocomplete="tel" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Email address</span>
-              <input type="email" name="email" placeholder="Email address" autocomplete="email" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
-
-          <!-- Step 3 -->
-          <div class="form-step-d hidden flex flex-col gap-4" data-step="3">
-            <div class="grid grid-cols-2 gap-4">
-              <label class="flex flex-col gap-1 w-full">
-                <span class="font-label text-label-md text-on-surface-variant">Street Address</span>
-                <input type="text" name="street" placeholder="Street Address" autocomplete="street-address" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-              </label>
-              <label class="flex flex-col gap-1 w-full">
-                <span class="font-label text-label-md text-on-surface-variant">Province</span>
-                <select name="province" autocomplete="address-level1" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface focus:border-primary focus:ring-0 focus:outline-none">
-                  <option value disabled selected class="bg-surface-container-lowest text-on-surface-variant">Province</option>
-                  <option value="EC" class="bg-surface-container-lowest text-on-surface">Eastern Cape</option>
-                  <option value="FS" class="bg-surface-container-lowest text-on-surface">Free State</option>
-                  <option value="GP" class="bg-surface-container-lowest text-on-surface">Gauteng</option>
-                  <option value="KZN" class="bg-surface-container-lowest text-on-surface">KwaZulu-Natal</option>
-                  <option value="LP" class="bg-surface-container-lowest text-on-surface">Limpopo</option>
-                  <option value="MP" class="bg-surface-container-lowest text-on-surface">Mpumalanga</option>
-                  <option value="NC" class="bg-surface-container-lowest text-on-surface">Northern Cape</option>
-                  <option value="NW" class="bg-surface-container-lowest text-on-surface">North West</option>
-                  <option value="WC" class="bg-surface-container-lowest text-on-surface">Western Cape</option>
-                </select>
-              </label>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <label class="flex flex-col gap-1 w-full">
-                <span class="font-label text-label-md text-on-surface-variant">City</span>
-                <input type="text" name="city" placeholder="City" autocomplete="address-level2" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-              </label>
-              <label class="flex flex-col gap-1 w-full">
-                <span class="font-label text-label-md text-on-surface-variant">Postal Code</span>
-                <input type="text" inputmode="numeric" name="postalCode" placeholder="Postal Code" autocomplete="postal-code" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-              </label>
-            </div>
-          </div>
-
-          <!-- Step 4 -->
-          <div class="form-step-d hidden grid grid-cols-2 gap-4" data-step="4">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Emergency contact name</span>
-              <input type="text" name="emergencyName" placeholder="Emergency contact name" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Emergency phone number</span>
-              <input type="tel" inputmode="tel" name="emergencyPhone" placeholder="Emergency phone number" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none tabular-nums">
-            </label>
-          </div>
-
-          <!-- Step 5 -->
-          <div class="form-step-d hidden grid grid-cols-2 gap-4" data-step="5">
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Password</span>
-              <input type="password" name="password" placeholder="Password" autocomplete="new-password" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-            <label class="flex flex-col gap-1 w-full">
-              <span class="font-label text-label-md text-on-surface-variant">Confirm password</span>
-              <input type="password" name="confirmPassword" placeholder="Confirm password" autocomplete="new-password" class="w-full bg-transparent border-0 border-b border-outline/60 px-0 py-2 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0 focus:outline-none">
-            </label>
-          </div>
-
-          <!-- Actions -->
-          <div class="flex items-center justify-between gap-3 pt-2">
-            <button id="prev-btn-d" type="button" class="hidden inline-flex items-center justify-center gap-1 bg-surface-container-low border border-outline-variant/60 text-on-surface font-label text-label-lg px-6 py-3 rounded-full hover:bg-surface-container transition-colors duration-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-              Back
-            </button>
-
-            <button id="next-btn-d" type="button" class="ml-auto inline-flex items-center justify-center gap-1 bg-primary text-on-primary font-label text-label-lg px-8 py-3 rounded-full shadow-md hover:bg-primary-container active:scale-[0.98] transition-colors duration-state-change">
-              <span id="next-btn-label-d">Next</span>
-              <span id="next-btn-icon-d" class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-            </button>
-
-            <button id="submit-btn-d" type="submit" class="hidden ml-auto inline-flex items-center justify-center gap-1 bg-primary text-on-primary font-label text-label-lg px-8 py-3 rounded-full shadow-md hover:bg-primary-container active:scale-[0.98] transition-colors duration-state-change">
-              Create account
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
   </div>
-
-  <script>
-    (function () {
-      var totalSteps = 5;
-      var stepMeta = {
-        1: { label: 'Personal info', title: 'Create account' },
-        2: { label: 'Contact details', title: 'How to reach you' },
-        3: { label: 'Home address', title: 'Where you live' },
-        4: { label: 'Emergency contact', title: 'In case of emergency' },
-        5: { label: 'Security', title: 'Set your password' }
-      };
-
-      /* ---------- MOBILE ---------- */
-      var currentM = 1;
-      var stepsM = document.querySelectorAll('.form-step-m');
-      var dotsM = document.querySelectorAll('.step-dot-m');
-      var counterM = document.getElementById('step-counter-m');
-      var labelM = document.getElementById('step-label-m');
-      var headingM = document.getElementById('step-heading-m');
-      var prevM = document.getElementById('prev-btn-m');
-      var nextM = document.getElementById('next-btn-m');
-      var nextLabelM = document.getElementById('next-btn-label-m');
-      var nextIconM = document.getElementById('next-btn-icon-m');
-      var formM = document.getElementById('signup-form-m');
-
-      function renderMobile() {
-        stepsM.forEach(function (el) {
-          var s = parseInt(el.getAttribute('data-step'), 10);
-          el.classList.toggle('hidden', s !== currentM);
-        });
-        dotsM.forEach(function (dot, idx) {
-          var active = idx < currentM;
-          dot.classList.toggle('bg-primary', active);
-          dot.classList.toggle('bg-surface-container-high', !active);
-        });
-        if (counterM) counterM.textContent = 'Step ' + currentM + ' of ' + totalSteps;
-        if (labelM && stepMeta[currentM]) labelM.textContent = stepMeta[currentM].label;
-        if (headingM && stepMeta[currentM]) headingM.textContent = stepMeta[currentM].title;
-        if (prevM) prevM.classList.toggle('hidden', currentM === 1);
-        var isLast = currentM === totalSteps;
-        if (nextLabelM) nextLabelM.textContent = isLast ? 'Create account' : 'Next';
-        if (nextIconM) nextIconM.textContent = isLast ? 'check' : 'arrow_forward';
-      }
-
-      if (nextM) nextM.addEventListener('click', function () {
-        if (currentM < totalSteps) { currentM++; renderMobile(); }
-        else if (formM) formM.submit();
-      });
-      if (prevM) prevM.addEventListener('click', function () {
-        if (currentM > 1) { currentM--; renderMobile(); }
-      });
-      renderMobile();
-
-      /* ---------- DESKTOP ---------- */
-      var currentD = 1;
-      var stepsD = document.querySelectorAll('.form-step-d');
-      var dotsD = document.querySelectorAll('.step-dot-d');
-      var counterD = document.getElementById('step-counter-d');
-      var labelD = document.getElementById('step-label-d');
-      var headingD = document.getElementById('step-heading-d');
-      var prevD = document.getElementById('prev-btn-d');
-      var nextD = document.getElementById('next-btn-d');
-      var submitD = document.getElementById('submit-btn-d');
-
-      function renderDesktop() {
-        stepsD.forEach(function (el) {
-          var s = parseInt(el.getAttribute('data-step'), 10);
-          el.classList.toggle('hidden', s !== currentD);
-        });
-        dotsD.forEach(function (dot, idx) {
-          var active = idx < currentD;
-          dot.classList.toggle('bg-primary', active);
-          dot.classList.toggle('bg-surface-container-high', !active);
-        });
-        if (counterD) counterD.textContent = 'Step ' + currentD + ' of ' + totalSteps;
-        if (labelD && stepMeta[currentD]) labelD.textContent = stepMeta[currentD].label;
-        if (headingD && stepMeta[currentD]) headingD.textContent = stepMeta[currentD].title;
-        if (prevD) prevD.classList.toggle('hidden', currentD === 1);
-        if (nextD) nextD.classList.toggle('hidden', currentD === totalSteps);
-        if (submitD) submitD.classList.toggle('hidden', currentD !== totalSteps);
-      }
-
-      if (nextD) nextD.addEventListener('click', function () {
-        if (currentD < totalSteps) { currentD++; renderDesktop(); }
-      });
-      if (prevD) prevD.addEventListener('click', function () {
-        if (currentD > 1) { currentD--; renderDesktop(); }
-      });
-      renderDesktop();
-    })();
-  </script>
 </body>
 </html>

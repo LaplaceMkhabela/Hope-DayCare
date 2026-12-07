@@ -1,0 +1,106 @@
+/** Alpine app for the single-page dashboard. Hash routes: #/dashboard, #/attendance, ... */
+document.addEventListener('alpine:init', () => {
+  const SESSION_KEY = 'hdc_session';
+  const readSession = () => {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+  };
+  const session = readSession();
+  if (!session) { location.replace('../login/Login.html'); return; }
+  if (session.role !== 'staff') { location.replace('../dashboard/parent_dashboard.html'); return; }
+  const NAV = [
+    { id: 'dashboard', label: 'Dashboard',  icon: 'dashboard' },
+    { id: 'attendance', label: 'Attendance', icon: 'fact_check' },
+    { id: 'children',  label: 'Children',   icon: 'face' },
+    { id: 'payments',  label: 'Payments',   icon: 'payments' },
+    { id: 'staff',     label: 'Staff',      icon: 'badge' },
+    { id: 'fees',      label: 'Fees',       icon: 'tune' },
+    { id: 'ai',        label: 'AI Assist',  icon: 'auto_awesome' }
+  ];
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  Alpine.data('app', () => ({
+    nav: NAV, view: 'dashboard', menu: false, loading: false, error: '', toast: '',
+    // per-view state
+    d: null, trend: 'daily',
+    date: today(), roll: [], q: '', dirty: false,
+    status: 'enrolled', kids: { items: [], counts: {} },
+    month: today().slice(0, 7), pay: { summary: {}, records: [] }, payFilter: 'all',
+    staff: { items: [], counts: {} },
+    fees: { baseFee: 0, discountPct: 0 },
+    chat: [{ role: 'ai', text: "Hi! Ask me about attendance, unpaid fees, staff or parent messages." }], msg: '', thinking: false,
+
+    init() {
+      const go = () => { this.view = (location.hash.replace('#/', '') || 'dashboard'); this.menu = false; this.load(); };
+      window.addEventListener('hashchange', go); go();
+    },
+    get title() { return (NAV.find(n => n.id === this.view) || NAV[0]).label; },
+    money: n => 'R ' + Number(n || 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    initials: n => (n || '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(),
+    flash(t) { this.toast = t; setTimeout(() => this.toast = '', 2500); },
+
+    async run(fn) {
+      this.loading = true; this.error = '';
+      try { await fn(); } catch (e) { this.error = e.message; } finally { this.loading = false; }
+    },
+    load() {
+      const v = this.view;
+      return this.run(async () => {
+        if (v === 'dashboard')  this.d = await api('GET', '/dashboard/summary');
+        if (v === 'attendance') { this.roll = (await api('GET', '/attendance?date=' + this.date)).items; this.dirty = false; }
+        if (v === 'children')   this.kids = await api('GET', `/children?status=${this.status}&q=${encodeURIComponent(this.q)}`);
+        if (v === 'payments')   this.pay = await api('GET', '/payments?month=' + this.month);
+        if (v === 'staff')      this.staff = await api('GET', '/staff');
+        if (v === 'fees')       this.fees = await api('GET', '/fees');
+      });
+    },
+
+    // dashboard
+    get bars() { return this.d ? (this.trend === 'daily' ? this.d.attendanceDaily : this.d.attendanceMonthly) : []; },
+
+    // attendance
+    get filteredRoll() { return this.roll.filter(r => r.name.toLowerCase().includes(this.q.toLowerCase())); },
+    get presentCount() { return this.roll.filter(r => r.present).length; },
+    toggle(r) { r.present = !r.present; this.dirty = true; },
+    saveAttendance() {
+      return this.run(async () => {
+        await api('PUT', '/attendance?date=' + this.date, { records: this.roll.map(r => ({ childId: r.childId, present: r.present })) });
+        this.dirty = false; this.flash('Attendance saved');
+      });
+    },
+
+    // payments
+    get records() { return this.pay.records.filter(r => this.payFilter === 'all' || r.status === this.payFilter); },
+    markPaid(r) {
+      return this.run(async () => {
+        Object.assign(r, await api('PATCH', '/payments/' + r.id, { status: 'paid' }));
+        this.pay.summary = (await api('GET', '/payments?month=' + this.month)).summary; this.flash('Marked as paid');
+      });
+    },
+    generate() {
+      return this.run(async () => { await api('POST', '/payments/generate', { month: this.month }); this.flash('Payments generated'); await this.load(); });
+    },
+
+    // fees
+    get preview() {
+      const out = []; let f = this.fees.baseFee, sum = 0;
+      for (let n = 1; n <= 5; n++) { sum += f; out.push({ n, total: sum }); f = f * (1 - this.fees.discountPct / 100); }
+      return out;
+    },
+    saveFees() { return this.run(async () => { this.fees = await api('PUT', '/fees', this.fees); this.flash('Fee settings saved'); }); },
+
+    // AI
+    async ask(text) {
+      text = (text || this.msg).trim(); if (!text) return;
+      this.chat.push({ role: 'me', text }); this.msg = ''; this.thinking = true;
+      try { this.chat.push({ role: 'ai', text: (await api('POST', '/ai/chat', { message: text })).reply }); }
+      catch (e) { this.chat.push({ role: 'ai', text: 'Sorry — ' + e.message }); }
+      finally { this.thinking = false; }
+    },
+
+    async logout() {
+      try { await api('POST', '/auth/logout'); } catch (e) { /* backend session not wired yet */ }
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      location.href = '../login/Login.html';
+    }
+  }));
+});

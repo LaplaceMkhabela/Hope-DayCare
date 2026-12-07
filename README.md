@@ -13,10 +13,15 @@ backend, with PostgreSQL for persistence.
 │   │   ├── hope_logo.png
 │   │   └── loading.jpg
 │   ├── shared/
-│   │   ├── auth.js             # API calls + Alpine form components
+│   │   ├── api.js              # JSON fetch wrapper for /api/*
+│   │   ├── auth.js             # API calls, session + role routing, Alpine forms
+│   │   ├── dashboard.js        # Staff dashboard Alpine app
 │   │   ├── styles.css          # Shared component styles
 │   │   └── tailwind-config.js  # Shared design tokens
 │   └── pages/
+│       ├── dashboard/
+│       │   ├── parent_dashboard.html  # Parent portal (role-guarded)
+│       │   └── staff_dashboard.html   # Staff dashboard (role-guarded)
 │       ├── login/
 │       │   └── Login.html      # Responsive login page (mobile + desktop layouts)
 │       └── signup/
@@ -46,8 +51,9 @@ backend, with PostgreSQL for persistence.
 
 ## Tech stack
 
-- Frontend: static HTML5, [Tailwind CSS](https://tailwindcss.com/) via the CDN
-  (configured inline in each page), Google Fonts and Material Symbols icons.
+- Frontend: static HTML5, [Tailwind CSS](https://tailwindcss.com/) via the CDN,
+  shared design tokens in `public/shared/tailwind-config.js`, Google Fonts and
+  Material Symbols icons.
 - Backend: Node.js 22+ with Express 5 (ES modules).
 - Database: PostgreSQL, accessed through the `pg` connection pool.
 - Configuration: `dotenv`.
@@ -140,16 +146,27 @@ expected to be created by an administrator through `POST /users`.
 1. `public/index.html` — loading screen; after the progress animation finishes,
    a **Continue** button appears.
 2. `public/pages/login/Login.html` — login screen. Submits to `POST /users/login`
-   and stores the returned user in `localStorage` as the session.
+   and stores the returned user in `localStorage` as the session. The session's
+   `portal_role` (`parent` or `staff`) decides the landing page.
 3. `public/pages/signup/CreateAccount.html` — five-step sign-up wizard
    (personal info, contact details, home address, emergency contact, password).
-   The final step submits to `POST /users` and signs the new account in.
+   The final step submits to `POST /users`, signs the new account in, and sends
+   parents to the parent portal.
+4. `public/pages/dashboard/parent_dashboard.html` — parent portal
+   (`portal_role = parent`).
+5. `public/pages/dashboard/staff_dashboard.html` — staff dashboard
+   (`portal_role = staff`).
+
+Both dashboards refuse to render without a session and redirect a signed-in user
+who has the wrong role to the other dashboard.
 
 ## Known gaps
 
-- Both dashboard variants (`pages/dashboard/Dashboard.html` and
-  `pages/dashboard-desktop/Dashboard.html`) are referenced but not yet
-  implemented, so those links currently 404.
+- `parent_dashboard.html` loads `public/shared/parent.js`, which does not exist
+  yet, so the parent portal currently renders blank after a correct redirect.
+- The dashboards call `/api/dashboard`, `/api/children`, `/api/payments`,
+  `/api/attendance`, `/api/staff`, `/api/fees`, and `/api/ai/*`; none of those
+  endpoints exist yet, so their data panels show request errors.
 - The sign-up wizard collects home address and emergency-contact details, but
   `users` has no columns for them yet, so those answers are not persisted.
 - Sessions are a client-side `localStorage` object; there are no server-side
@@ -161,6 +178,7 @@ expected to be created by an administrator through `POST /users`.
 
 ## Design tokens
 
-Colours, typography, spacing, radii and motion timings are defined in the inline
-`tailwind.config` script block at the top of each HTML file. Keep those blocks in
-sync when changing the theme so all pages stay consistent.
+Colours, typography, spacing, radii and motion timings live in
+`public/shared/tailwind-config.js` (loaded by every page before Alpine) and
+`public/shared/styles.css`. Keep page-specific markup on those classes so the
+theme stays consistent.

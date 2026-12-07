@@ -30,9 +30,9 @@ backend, with PostgreSQL for persistence.
 ├── config/
 │   └── db.js                   # PostgreSQL connection pool (`query` helper)
 ├── db/
-│   ├── init.sql                # Schema, applied on first Postgres boot
+│   ├── init.sql                # Schema: users, children, attendance, payments, fees
 │   ├── init.js                 # Placeholder for a Node-based table setup
-│   └── seed.js                 # Development users (3 parents, 2 staff)
+│   └── seed.js                 # Users, children, attendance and payments
 ├── modules/
 │   └── users/
 │       ├── password.js         # scrypt hash/verify helpers
@@ -84,6 +84,13 @@ docker compose up --build
   Schema changes are not applied to an existing volume automatically, so do this
   after editing `db/init.sql` (or write a migration).
 
+  `db/init.sql` is idempotent, so it can also be replayed against a running
+  database without wiping the volume:
+
+  ```bash
+  docker compose exec -T db psql -U hope -d hope_daycare < db/init.sql
+  ```
+
 `APP_PORT` changes the host port without changing the port the app listens on
 inside the container.
 
@@ -105,8 +112,9 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 
 ## Seed data
 
-`db/seed.js` adds development accounts: three parents and two staff members.
-It is safe to run repeatedly — existing phone numbers/emails are skipped.
+`db/seed.js` adds development data and is safe to run repeatedly: users,
+children, guardians and payments are upserted, and existing attendance rows are
+left untouched.
 
 ```bash
 # Docker stack running
@@ -125,6 +133,39 @@ All seeded accounts use the password `Password123`.
 | parent | Lerato Dlamini  | 0834567890   | lerato.dlamini@example.com  |
 | staff  | Nomsa Khumalo   | 0845678901   | nomsa.khumalo@example.com   |
 | staff  | James van Wyk   | 0856789012   | james.vanwyk@example.com    |
+
+### Children
+
+| Child             | Parent          | Status    | Enrolled   |
+|-------------------|-----------------|-----------|------------|
+| Lethabo Mokoena   | Thandi Mokoena  | enrolled  | 2023-02-01 |
+| Naledi Mokoena    | Thandi Mokoena  | enrolled  | 2025-01-15 |
+| Bongani Ndlovu    | Sipho Ndlovu    | enrolled  | 2022-11-07 |
+| Amahle Dlamini    | Lerato Dlamini  | enrolled  | 2024-02-05 |
+| Siyabonga Dlamini | Lerato Dlamini  | enrolled  | 2025-03-03 |
+| Kagiso Mokoena    | Thandi Mokoena  | pending   | —          |
+| Lindiwe Dlamini   | Lerato Dlamini  | pending   | —          |
+| Tshepo Ndlovu     | Sipho Ndlovu    | withdrawn | 2024-01-10 |
+
+The seed also adds weekday attendance for **November 2026 and 1–7 December
+2026** (130 rows) and one bill per parent for both months:
+
+- November: all three parents paid, R12 000 collected.
+- December: Sipho and Lerato paid, Thandi unpaid — R7 250 of R12 000 collected.
+
+Fees come from `fee_settings`: R2 500 base per month, with 10% off each
+additional child, so a two-child household is billed R4 750.
+
+## Database schema
+
+| Table             | Purpose                                                    |
+|-------------------|------------------------------------------------------------|
+| `users`           | Parents and staff, with auth and profile fields            |
+| `children`        | Enrolled children and pending applications                 |
+| `child_guardians` | Links a parent account to a child, with relation           |
+| `attendance`      | One row per child per day (present, check-in time)         |
+| `payments`        | One bill per parent per month (paid/unpaid, due, paid date)|
+| `fee_settings`    | Single-row base fee and additional-child discount          |
 
 ## API
 
@@ -189,12 +230,13 @@ who has the wrong role to the other dashboard.
 - The dashboards call `/api/dashboard`, `/api/children`, `/api/payments`,
   `/api/attendance`, `/api/staff`, `/api/fees`, `/api/ai/*`, and the parent portal
   calls `/api/parent/*` and `/api/auth/logout`; none of those endpoints exist yet,
-  so their data panels show request errors.
-- The sign-up wizard collects home address and emergency-contact details, but
-  `users` has no columns for them yet, so those answers are not persisted.
+  so the seeded children, attendance and payments are not visible in the UI.
+- `users` now has `address`, `emergency_name` and `emergency_phone` columns, but
+  `POST /users` and the sign-up wizard still ignore them, so those answers are
+  not persisted when a parent registers.
 - Sessions are a client-side `localStorage` object; there are no server-side
   session tokens, cookies, or protected routes. Every `/users` endpoint is public.
-- `db/init.js` is empty; the only schema is `db/init.sql`. Seed users live in
+- `db/init.js` is empty; the only schema is `db/init.sql`. Seed data lives in
   `db/seed.js`.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL
   instead of `public/assets/hope_logo.png`.

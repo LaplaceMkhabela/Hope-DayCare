@@ -1,6 +1,14 @@
 /** Alpine app for the single-page parent portal. Hash routes: #/dashboard, #/profile, #/profile/edit,
  *  #/children, #/children/:id, #/apply, #/payments */
 document.addEventListener('alpine:init', () => {
+  const SESSION_KEY = 'hdc_session';
+  const readSession = () => {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+  };
+  const session = readSession();
+  if (!session) { location.replace('../login/Login.html'); return; }
+  if (session.role !== 'parent') { location.replace('../dashboard/staff_dashboard.html'); return; }
+
   const NAV = [
     { id: 'dashboard', label: 'Dashboard',   icon: 'dashboard' },
     { id: 'profile',   label: 'My profile',  icon: 'person' },
@@ -60,6 +68,10 @@ document.addEventListener('alpine:init', () => {
       if (!a.firstName || !a.surname || !a.dob || !a.sex) return (this.error = 'Please complete all required fields.');
       return this.run(async () => { await api('POST', '/parent/applications', a); this.flash('Application sent to Hope Day Care'); location.hash = '#/children'; });
     },
-    async logout() { try { await api('POST', '/auth/logout'); } finally { location.href = '../login/Login.html'; } }
+    async logout() {
+      try { await api('POST', '/auth/logout'); } catch (e) { /* backend session not wired yet */ }
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      location.href = '../login/Login.html';
+    }
   }));
 });

@@ -16,6 +16,7 @@ backend, with PostgreSQL for persistence.
 │   │   ├── api.js              # JSON fetch wrapper for /api/*
 │   │   ├── auth.js             # API calls, session + role routing, Alpine forms
 │   │   ├── dashboard.js        # Staff dashboard Alpine app
+│   │   ├── parent.js           # Parent portal Alpine app
 │   │   ├── styles.css          # Shared component styles
 │   │   └── tailwind-config.js  # Shared design tokens
 │   └── pages/
@@ -162,11 +163,10 @@ who has the wrong role to the other dashboard.
 
 ## Known gaps
 
-- `parent_dashboard.html` loads `public/shared/parent.js`, which does not exist
-  yet, so the parent portal currently renders blank after a correct redirect.
 - The dashboards call `/api/dashboard`, `/api/children`, `/api/payments`,
-  `/api/attendance`, `/api/staff`, `/api/fees`, and `/api/ai/*`; none of those
-  endpoints exist yet, so their data panels show request errors.
+  `/api/attendance`, `/api/staff`, `/api/fees`, `/api/ai/*`, and the parent portal
+  calls `/api/parent/*` and `/api/auth/logout`; none of those endpoints exist yet,
+  so their data panels show request errors.
 - The sign-up wizard collects home address and emergency-contact details, but
   `users` has no columns for them yet, so those answers are not persisted.
 - Sessions are a client-side `localStorage` object; there are no server-side

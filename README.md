@@ -32,7 +32,7 @@ backend, with PostgreSQL for persistence.
 ├── db/
 │   ├── init.sql                # Schema, applied on first Postgres boot
 │   ├── init.js                 # Placeholder for a Node-based table setup
-│   └── seed.js                 # Placeholder for seed data
+│   └── seed.js                 # Development users (3 parents, 2 staff)
 ├── modules/
 │   └── users/
 │       ├── password.js         # scrypt hash/verify helpers
@@ -103,6 +103,29 @@ PORT=3000
 DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_daycare
 ```
 
+## Seed data
+
+`db/seed.js` adds development accounts: three parents and two staff members.
+It is safe to run repeatedly — existing phone numbers/emails are skipped.
+
+```bash
+# Docker stack running
+docker compose exec app node db/seed.js
+
+# Local Node + DATABASE_URL in .env
+npm run seed
+```
+
+All seeded accounts use the password `Password123`.
+
+| Role   | Name            | Phone        | Email                       |
+|--------|-----------------|--------------|-----------------------------|
+| parent | Thandi Mokoena  | 0814565643   | thandi.mokoena@example.com  |
+| parent | Sipho Ndlovu    | 0823456789   | sipho.ndlovu@example.com    |
+| parent | Lerato Dlamini  | 0834567890   | lerato.dlamini@example.com  |
+| staff  | Nomsa Khumalo   | 0845678901   | nomsa.khumalo@example.com   |
+| staff  | James van Wyk   | 0856789012   | james.vanwyk@example.com    |
+
 ## API
 
 | Method | Path           | Description                              |
@@ -171,7 +194,8 @@ who has the wrong role to the other dashboard.
   `users` has no columns for them yet, so those answers are not persisted.
 - Sessions are a client-side `localStorage` object; there are no server-side
   session tokens, cookies, or protected routes. Every `/users` endpoint is public.
-- `db/init.js` and `db/seed.js` are empty; the only schema is `db/init.sql`.
+- `db/init.js` is empty; the only schema is `db/init.sql`. Seed users live in
+  `db/seed.js`.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL
   instead of `public/assets/hope_logo.png`.
 - There is no automated test suite yet.

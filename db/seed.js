@@ -15,11 +15,12 @@ import 'dotenv/config';
 import { pool } from '../config/db.js';
 import { hashPassword } from '../modules/users/password.js';
 import { normalizePhone } from '../modules/users/phone.js';
+import { monthlyFee } from '../modules/payments/fees.js';
 
 const DEFAULT_PASSWORD = 'Password123';
 
 const ATTENDANCE_START = '2026-11-01';
-const ATTENDANCE_END = '2026-12-07';
+const ATTENDANCE_END = '2026-12-08';
 const BILLING_MONTHS = ['2026-11-01', '2026-12-01'];
 
 const seedUsers = [
@@ -65,6 +66,7 @@ const seedUsers = [
     phone: '084 567 8901',
     email: 'nomsa.khumalo@example.com',
     portalRole: 'staff',
+    jobTitle: 'Centre Manager',
   },
   {
     key: 'james',
@@ -73,6 +75,7 @@ const seedUsers = [
     phone: '085 678 9012',
     email: 'james.vanwyk@example.com',
     portalRole: 'staff',
+    jobTitle: 'Educator',
   },
 ];
 
@@ -207,19 +210,7 @@ function weekdaysBetween(start, end) {
   return out;
 }
 
-/** Fee for `count` children: each additional child gets the configured discount. */
-function monthlyFee(count, baseFee, discountPct) {
-  let total = 0;
-  let fee = baseFee;
-
-  for (let i = 0; i < count; i += 1) {
-    total += fee;
-    fee *= 1 - discountPct / 100;
-  }
-
-  return Math.round(total * 100) / 100;
-}
-
+/** Insert or refresh all development data in one transaction. */
 async function seed() {
   const client = await pool.connect();
 
@@ -235,13 +226,14 @@ async function seed() {
       const { rows } = await client.query(
         `INSERT INTO users
            (phone, email, password_hash, portal_role, first_name, surname,
-            address, emergency_name, emergency_phone)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            job_title, address, emergency_name, emergency_phone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (phone) DO UPDATE SET
            email            = EXCLUDED.email,
            portal_role      = EXCLUDED.portal_role,
            first_name       = EXCLUDED.first_name,
            surname          = EXCLUDED.surname,
+           job_title        = EXCLUDED.job_title,
            address          = EXCLUDED.address,
            emergency_name   = EXCLUDED.emergency_name,
            emergency_phone  = EXCLUDED.emergency_phone
@@ -253,6 +245,7 @@ async function seed() {
           user.portalRole,
           user.firstName,
           user.surname,
+          user.jobTitle ?? null,
           user.address ?? null,
           user.emergencyName ?? null,
           user.emergencyPhone ?? null,

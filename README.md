@@ -34,6 +34,16 @@ backend, with PostgreSQL for persistence.
 │   ├── init.js                 # Placeholder for a Node-based table setup
 │   └── seed.js                 # Users, children, attendance and payments
 ├── modules/
+│   ├── ai/                     # Rule-based assistant (`/api/ai/chat`)
+│   ├── attendance/             # Daily roll (`/api/attendance`)
+│   ├── auth/                   # Session header middleware + logout
+│   ├── children/               # Staff children list/search
+│   ├── common/                 # Date + validation helpers
+│   ├── dashboard/              # Staff summary (`/api/dashboard/summary`)
+│   ├── fees/                   # Fee settings (`/api/fees`)
+│   ├── parent/                 # Parent portal (`/api/parent/*`)
+│   ├── payments/               # Bills, generation, mark paid
+│   ├── staff/                  # Staff list (`/api/staff`)
 │   └── users/
 │       ├── password.js         # scrypt hash/verify helpers
 │       ├── phone.js            # Phone normalisation (0XXXXXXXXX)
@@ -134,6 +144,9 @@ All seeded accounts use the password `Password123`.
 | staff  | Nomsa Khumalo   | 0845678901   | nomsa.khumalo@example.com   |
 | staff  | James van Wyk   | 0856789012   | james.vanwyk@example.com    |
 
+The staff accounts also have job titles: Nomsa Khumalo is **Centre Manager**
+and James van Wyk is **Educator**.
+
 ### Children
 
 | Child             | Parent          | Status    | Enrolled   |
@@ -147,8 +160,8 @@ All seeded accounts use the password `Password123`.
 | Lindiwe Dlamini   | Lerato Dlamini  | pending   | —          |
 | Tshepo Ndlovu     | Sipho Ndlovu    | withdrawn | 2024-01-10 |
 
-The seed also adds weekday attendance for **November 2026 and 1–7 December
-2026** (130 rows) and one bill per parent for both months:
+The seed also adds weekday attendance for **November 2026 and 1–8 December
+2026** (135 rows) and one bill per parent for both months:
 
 - November: all three parents paid, R12 000 collected.
 - December: Sipho and Lerato paid, Thandi unpaid — R7 250 of R12 000 collected.
@@ -169,12 +182,21 @@ additional child, so a two-child household is billed R4 750.
 
 ## API
 
-| Method | Path           | Description                              |
-|--------|----------------|------------------------------------------|
-| GET    | `/api/health`  | Returns `{ status: "ok" }`               |
-| GET    | `/users`       | Returns all users, newest first          |
-| POST   | `/users`       | Registers a user                         |
-| POST   | `/users/login` | Verifies credentials, returns the user   |
+All `/api/*` routes are called through `public/shared/api.js`, which sends the
+signed-in user's id as the `X-User-Id` header (taken from `hdc_session`). Staff
+routes reject parent accounts with `403`, and parent routes do the same for
+staff. A missing or unknown user id returns `401`, which sends the browser back
+to the login page.
+
+### Accounts
+
+| Method | Path               | Description                                |
+|--------|--------------------|--------------------------------------------|
+| GET    | `/api/health`      | Returns `{ status: "ok" }`                 |
+| GET    | `/users`           | Returns all users, newest first            |
+| POST   | `/users`           | Registers a user                           |
+| POST   | `/users/login`     | Verifies credentials, returns the user     |
+| POST   | `/api/auth/logout` | No-op (`204`); the client clears its session |
 
 `POST /users` expects a JSON body:
 
@@ -206,6 +228,44 @@ the phone/password pair is wrong.
 The sign-up wizard always registers `portalRole: "parent"`. Staff accounts are
 expected to be created by an administrator through `POST /users`.
 
+### Staff endpoints (`portal_role = staff`)
+
+| Method | Path                              | Description                                      |
+|--------|-----------------------------------|--------------------------------------------------|
+| GET    | `/api/dashboard/summary`          | Enrolment, attendance trend and revenue          |
+| GET    | `/api/attendance?date=YYYY-MM-DD` | Daily roll for a date                            |
+| PUT    | `/api/attendance?date=YYYY-MM-DD` | Save `{ records: [{ childId, present }] }`       |
+| GET    | `/api/children?status=&q=`        | Children by `enrolled`, `pending` or `withdrawn` |
+| GET    | `/api/payments?month=YYYY-MM`     | Bills and collected/expected totals              |
+| POST   | `/api/payments/generate`          | Create missing bills for `{ month }`             |
+| PATCH  | `/api/payments/:id`               | `{ status: "paid" \| "unpaid" }`                 |
+| GET    | `/api/staff`                      | Active staff with job titles                     |
+| GET    | `/api/fees`                       | Base fee and additional-child discount           |
+| PUT    | `/api/fees`                       | Save `{ baseFee, discountPct }`                  |
+| POST   | `/api/ai/chat`                    | Rule-based reply to `{ message }`                |
+
+Payment generation uses `fee_settings`: the first enrolled child pays the base
+fee and each additional child gets the configured discount.
+
+### Parent endpoints (`portal_role = parent`)
+
+| Method | Path                            | Description                                     |
+|--------|---------------------------------|-------------------------------------------------|
+| GET    | `/api/parent/dashboard`         | Counts, current balance and monthly payment grid|
+| GET    | `/api/parent/profile`           | Name, contact and emergency details             |
+| PATCH  | `/api/parent/profile`           | Update profile fields                           |
+| PUT    | `/api/parent/password`          | `{ currentPassword, newPassword }`              |
+| GET    | `/api/parent/children`          | The signed-in parent's children                 |
+| GET    | `/api/parent/children/:id`      | Child detail, attendance and current week       |
+| GET    | `/api/parent/payments`          | Current bill, fee breakdown and history         |
+| POST   | `/api/parent/applications`      | Apply for a place (creates a pending child)     |
+
+### AI Assist
+
+`POST /api/ai/chat` is keyword-based, not a language model. It answers questions
+about absences, unpaid fees, staff and parent reminders by querying the same
+tables as the dashboards.
+
 ## Navigation flow
 
 1. `public/index.html` — loading screen; after the progress animation finishes,
@@ -227,15 +287,15 @@ who has the wrong role to the other dashboard.
 
 ## Known gaps
 
-- The dashboards call `/api/dashboard`, `/api/children`, `/api/payments`,
-  `/api/attendance`, `/api/staff`, `/api/fees`, `/api/ai/*`, and the parent portal
-  calls `/api/parent/*` and `/api/auth/logout`; none of those endpoints exist yet,
-  so the seeded children, attendance and payments are not visible in the UI.
-- `users` now has `address`, `emergency_name` and `emergency_phone` columns, but
-  `POST /users` and the sign-up wizard still ignore them, so those answers are
-  not persisted when a parent registers.
-- Sessions are a client-side `localStorage` object; there are no server-side
-  session tokens, cookies, or protected routes. Every `/users` endpoint is public.
+- `/api/*` identity is the client-supplied `X-User-Id` header. Routes check the
+  role, but this is not secure authentication; replace it with server-side
+  sessions or signed tokens before production.
+- Sessions are a client-side `localStorage` object and the `/users` endpoints are
+  public, so a user can call them without signing in.
+- `users` has `address`, `emergency_name`, `emergency_phone` and `job_title`
+  columns, but `POST /users` and the sign-up wizard still ignore the address and
+  emergency details. `PATCH /api/parent/profile` and `db/seed.js` can set them.
+- AI Assist is keyword-based; there is no language-model integration.
 - `db/init.js` is empty; the only schema is `db/init.sql`. Seed data lives in
   `db/seed.js`.
 - The sign-up page loads its logo from an external `googleusercontent.com` URL

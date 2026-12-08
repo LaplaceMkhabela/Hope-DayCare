@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   portal_role          VARCHAR(16)  NOT NULL CHECK (portal_role IN ('parent', 'staff')),
   first_name           VARCHAR(100) NOT NULL,
   surname              VARCHAR(100) NOT NULL,
+  job_title            VARCHAR(100),
   avatar_url           TEXT,
   is_active            BOOLEAN      NOT NULL DEFAULT true,
   must_change_password BOOLEAN      NOT NULL DEFAULT false,
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address         TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_name  VARCHAR(200);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS emergency_phone VARCHAR(20);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS job_title       VARCHAR(100);
 
 CREATE INDEX IF NOT EXISTS users_portal_role_idx ON users (portal_role);
 CREATE INDEX IF NOT EXISTS users_created_at_idx ON users (created_at DESC);

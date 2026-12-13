@@ -173,6 +173,8 @@ understand what exists.
    | `DATABASE_URL` | `postgresql://hopedbadmin:<password>@<server>.postgres.database.azure.com:5432/hope_daycare?sslmode=verify-full` |
    | `NODE_ENV` | `production` |
    | `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` |
+   | `GROQ_API_KEY` | your Groq key from <https://console.groq.com/keys> (enables AI Assist) |
+   | `GROQ_MODEL` | `openai/gpt-oss-120b` (optional override) |
 
    (URL-encode special characters in the password.) *Save* and let the app
    restart.
@@ -197,11 +199,11 @@ rule beyond the Azure-services one.
 ```powershell
 $enc = (Get-Content .\deploy\.azure-deploy-state.json | ConvertFrom-Json)
 $ip  = (Invoke-RestMethod https://api.ipify.org?format=json).ip
-az postgres flexible-server firewall-rule create -g $enc.ResourceGroup -n $enc.DbServerName `
-  --rule-name deploy-client --start-ip-address $ip --end-ip-address $ip
+az postgres flexible-server firewall-rule create -g $enc.ResourceGroup -s $enc.DbServerName `
+  --name deploy-client --start-ip-address $ip --end-ip-address $ip
 $env:DATABASE_URL = "postgresql://$($enc.DbAdmin):$([uri]::EscapeDataString($enc.DbPassword))@$($enc.DbHost):5432/$($enc.DbName)?sslmode=verify-full"
 npm run db:init
-az postgres flexible-server firewall-rule delete -g $enc.ResourceGroup -n $enc.DbServerName --rule-name deploy-client --yes
+az postgres flexible-server firewall-rule delete -g $enc.ResourceGroup -s $enc.DbServerName --name deploy-client --yes
 ```
 
 ## 7. Troubleshooting

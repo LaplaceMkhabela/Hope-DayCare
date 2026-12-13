@@ -125,7 +125,12 @@ Local runs need a reachable PostgreSQL instance and `DATABASE_URL` in `.env`, e.
 ```dotenv
 PORT=3000
 DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_daycare
+GROQ_API_KEY=gsk_...            # staff AI Assist; optional in development
+GROQ_MODEL=openai/gpt-oss-120b  # optional override
 ```
+
+Without `GROQ_API_KEY` the AI Assist screen still answers the common questions
+(attendance, unpaid fees, staff, reminders) with the built-in keyword replies.
 
 Run the unit tests with `npm test` (Node's built-in test runner; no database
 required).
@@ -276,10 +281,12 @@ cannot use self-service recovery.
 | GET    | `/api/payments?month=YYYY-MM`     | Bills and collected/expected totals              |
 | POST   | `/api/payments/generate`          | Create missing bills for `{ month }`             |
 | PATCH  | `/api/payments/:id`               | `{ status: "paid" \| "unpaid" }`                 |
-| GET    | `/api/staff`                      | Active staff with job titles                     |
+| GET    | `/api/staff`                      | Staff list, active and inactive                  |
+| POST   | `/api/staff`                      | Add a staff account                              |
+| PATCH  | `/api/staff/:id`                  | Edit a staff account or reset its password       |
 | GET    | `/api/fees`                       | Base fee and additional-child discount           |
 | PUT    | `/api/fees`                       | Save `{ baseFee, discountPct }`                  |
-| POST   | `/api/ai/chat`                    | Rule-based reply to `{ message }`                |
+| POST   | `/api/ai/chat`                    | Ask Hope AI `{ message, history? }`              |
 
 Payment generation uses `fee_settings`: the first enrolled child pays the base
 fee and each additional child gets the configured discount.
@@ -299,9 +306,12 @@ fee and each additional child gets the configured discount.
 
 ### AI Assist
 
-`POST /api/ai/chat` is keyword-based, not a language model. It answers questions
-about absences, unpaid fees, staff and parent reminders by querying the same
-tables as the dashboards.
+`POST /api/ai/chat` sends the question plus a snapshot of the current dashboard
+data (enrolment, today's attendance, unpaid fees for the month and active staff)
+to Groq's OpenAI-compatible chat API. The browser never sees `GROQ_API_KEY`.
+The endpoint accepts an optional `history` array of `{ role, content }` turns so
+follow-up questions keep their context. If the key is missing, it falls back to
+the earlier keyword-based replies.
 
 ## Navigation flow
 
@@ -336,9 +346,11 @@ who has the wrong role to the other dashboard.
   up without an email must ask the centre to reset their password. Before
   production, replace it with a time-limited reset token sent to the account
   owner.
-- AI Assist is keyword-based; there is no language-model integration.
-- The staff screens are read-only for children and staff accounts: creating,
-  editing or withdrawing records still goes through the API directly.
+- AI Assist sends dashboard data to a third-party API (Groq). Review that data
+  processing arrangement before using it with real family records.
+- The staff screens are read-only for children: creating, editing or withdrawing
+  child records still goes through the API directly. Staff accounts can be added
+  and edited from the Staff screen.
 - Unit tests cover the shared helpers and fee maths, not the database-backed
   routes end to end.
 

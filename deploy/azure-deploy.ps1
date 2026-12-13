@@ -305,8 +305,8 @@ if ($clientIp) {
     Invoke-Native 'az' @(
         'postgres', 'flexible-server', 'firewall-rule', 'create',
         '--resource-group', $ResourceGroup,
-        '--name', $DbServerName,
-        '--rule-name', $clientRule,
+        '--server-name', $DbServerName,
+        '--name', $clientRule,
         '--start-ip-address', $clientIp,
         '--end-ip-address', $clientIp,
         '--output', 'none'
@@ -543,8 +543,8 @@ if ($clientIp -and -not $KeepClientFirewallRule) {
     Invoke-Native 'az' @(
         'postgres', 'flexible-server', 'firewall-rule', 'delete',
         '--resource-group', $ResourceGroup,
-        '--name', $DbServerName,
-        '--rule-name', $clientRule,
+        '--server-name', $DbServerName,
+        '--name', $clientRule,
         '--yes',
         '--output', 'none'
     ) -AllowFailure | Out-Null

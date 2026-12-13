@@ -105,8 +105,19 @@
         // Public self-registration creates parent accounts; staff are added by an admin.
         portalRole: 'parent',
         firstName: data.firstName.trim(),
-        surname: data.surname.trim()
+        surname: data.surname.trim(),
+        address: data.address || null,
+        emergencyName: data.emergencyName ? data.emergencyName.trim() : null,
+        emergencyPhone: data.emergencyPhone ? normalizePhone(data.emergencyPhone) : null
       }).then(Auth._startSession);
+    },
+
+    resetPassword: function (phoneRaw, email, newPassword) {
+      return api('/users/reset-password', {
+        phone: normalizePhone(phoneRaw),
+        email: email.trim(),
+        newPassword: newPassword
+      });
     },
 
     login: function (phoneRaw, password) {
@@ -198,6 +209,10 @@
         get total() { return steps.length; },
         get meta() { return steps[this.step - 1]; },
         get isLast() { return this.step === steps.length; },
+        get provinceName() {
+          var match = this.provinces.find(function (p) { return p.code === this.data.province; }, this);
+          return match ? match.name : this.data.province;
+        },
 
         init: function () {
           var user = Auth.currentUser();
@@ -215,14 +230,50 @@
 
         submit: function () {
           var self = this;
+          var address = [self.data.street, self.data.city, self.provinceName, self.data.postalCode]
+            .filter(Boolean)
+            .join(', ');
           self.loading = true; self.formError = '';
-          Auth.register(self.data)
+          Auth.register(Object.assign({}, self.data, { address: address }))
             .then(function (session) { self.goToDashboard(session); })
             .catch(function (err) {
               self.formError = err.message; self.loading = false;
               // Duplicate phone/email lives on step 2 — take the user back to fix it.
               if (err.status === 409) self.step = 2;
             });
+        }
+      });
+    });
+
+    // Forgot-password screen
+    Alpine.data('resetForm', function () {
+      return Object.assign(baseForm(), {
+        routes: ROUTES,
+        phone: '', email: '', password: '', confirmPassword: '', success: false,
+
+        init: function () {
+          var user = Auth.currentUser();
+          if (user) window.location.replace(dashboardFor(user.role));
+        },
+
+        submit: function () {
+          var self = this;
+          self.errors = validate(
+            ['phone', 'email', 'password', 'confirmPassword'],
+            {
+              phone: self.phone,
+              email: self.email,
+              password: self.password,
+              confirmPassword: self.confirmPassword
+            }
+          );
+          if (Object.keys(self.errors).length) return;
+
+          self.loading = true; self.formError = '';
+          Auth.resetPassword(self.phone, self.email, self.password)
+            .then(function () { self.success = true; })
+            .catch(function (err) { self.formError = err.message; })
+            .finally(function () { self.loading = false; });
         }
       });
     });

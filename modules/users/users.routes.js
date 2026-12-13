@@ -2,8 +2,10 @@ import { Router } from 'express';
 import {
   createUser,
   findUserByPhone,
+  findUserForReset,
   getAllUsers,
   recordLogin,
+  updatePassword,
 } from './user.repository.js';
 import { hashPassword, verifyPassword } from './password.js';
 
@@ -53,6 +55,32 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+// POST /users/reset-password — recover an account with the phone + email on file
+router.post('/reset-password', async (req, res, next) => {
+  const { phone, email, newPassword } = req.body ?? {};
+
+  if (isBlank(phone) || isBlank(email) || isBlank(newPassword)) {
+    return res.status(400).json({ error: 'Phone, email and new password are required' });
+  }
+
+  if (String(newPassword).length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({
+      error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    });
+  }
+
+  try {
+    const user = await findUserForReset(phone, email);
+    // Do not reveal whether the phone/email pair matched an account.
+    if (user) {
+      await updatePassword(user.id, await hashPassword(newPassword));
+    }
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /users — create a user
 router.post('/', async (req, res, next) => {
   const {
@@ -62,6 +90,10 @@ router.post('/', async (req, res, next) => {
     portalRole,
     firstName,
     surname,
+    jobTitle = null,
+    address = null,
+    emergencyName = null,
+    emergencyPhone = null,
     avatarUrl = null,
     isActive = true,
     mustChangePassword = false,
@@ -94,6 +126,10 @@ router.post('/', async (req, res, next) => {
       portalRole,
       firstName: String(firstName).trim(),
       surname: String(surname).trim(),
+      jobTitle: isBlank(jobTitle) ? null : String(jobTitle).trim(),
+      address: isBlank(address) ? null : String(address).trim(),
+      emergencyName: isBlank(emergencyName) ? null : String(emergencyName).trim(),
+      emergencyPhone: isBlank(emergencyPhone) ? null : String(emergencyPhone).trim(),
       avatarUrl,
       isActive,
       mustChangePassword,

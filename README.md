@@ -24,6 +24,7 @@ backend, with PostgreSQL for persistence.
 │       │   ├── parent_dashboard.html  # Parent portal (role-guarded)
 │       │   └── staff_dashboard.html   # Staff dashboard (role-guarded)
 │       ├── login/
+│       │   ├── ForgotPassword.html  # Phone + email password recovery
 │       │   └── Login.html      # Responsive login page (mobile + desktop layouts)
 │       └── signup/
 │           └── CreateAccount.html  # Five-step sign-up wizard
@@ -31,7 +32,7 @@ backend, with PostgreSQL for persistence.
 │   └── db.js                   # PostgreSQL connection pool (`query` helper)
 ├── db/
 │   ├── init.sql                # Schema: users, children, attendance, payments, fees
-│   ├── init.js                 # Placeholder for a Node-based table setup
+│   ├── init.js                 # Applies init.sql from the command line
 │   └── seed.js                 # Users, children, attendance and payments
 ├── modules/
 │   ├── ai/                     # Rule-based assistant (`/api/ai/chat`)
@@ -47,8 +48,9 @@ backend, with PostgreSQL for persistence.
 │   └── users/
 │       ├── password.js         # scrypt hash/verify helpers
 │       ├── phone.js            # Phone normalisation (0XXXXXXXXX)
-│       ├── user.repository.js  # User CRUD queries
-│       └── users.routes.js     # GET/POST /users, POST /users/login
+│       ├── user.repository.js  # User CRUD and password-reset queries
+│       └── users.routes.js     # Users API, login and password recovery
+├── tests/                      # Node test runner unit tests
 ├── server.js                   # Express entry point
 ├── compose.yml                 # App + PostgreSQL stack
 ├── Dockerfile
@@ -108,6 +110,8 @@ inside the container.
 
 ```bash
 npm install
+npm run db:init    # apply db/init.sql (idempotent)
+npm run seed       # optional development data
 npm run dev        # node --watch server.js
 # or
 npm start          # node server.js
@@ -119,6 +123,9 @@ Local runs need a reachable PostgreSQL instance and `DATABASE_URL` in `.env`, e.
 PORT=3000
 DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_daycare
 ```
+
+Run the unit tests with `npm test` (Node's built-in test runner; no database
+required).
 
 ## Seed data
 
@@ -196,6 +203,7 @@ to the login page.
 | GET    | `/users`           | Returns all users, newest first            |
 | POST   | `/users`           | Registers a user                           |
 | POST   | `/users/login`     | Verifies credentials, returns the user     |
+| POST   | `/users/reset-password` | Updates the password when phone + email match |
 | POST   | `/api/auth/logout` | No-op (`204`); the client clears its session |
 
 `POST /users` expects a JSON body:
@@ -208,12 +216,16 @@ to the login page.
   "portalRole": "parent",
   "firstName": "Thandi",
   "surname": "Mokoena",
+  "address": "12 Protea Street, Soweto, 1804",
+  "emergencyName": "Sibusiso Mokoena",
+  "emergencyPhone": "082 111 2222",
   "avatarUrl": null,
   "isActive": true,
   "mustChangePassword": false
 }
 ```
 
+`address`, `emergencyName`, `emergencyPhone` and `jobTitle` are optional.
 `phone`, `password`, `portalRole`, `firstName` and `surname` are required
 (`400` otherwise). `password` must be at least 8 characters and is hashed with
 scrypt before storage. `portalRole` must be `parent` or `staff`. `email` is
@@ -225,8 +237,15 @@ and `0810000001` are the same account.
 the public user (updating `last_login_at`), or `401` with a generic message if
 the phone/password pair is wrong.
 
-The sign-up wizard always registers `portalRole: "parent"`. Staff accounts are
-expected to be created by an administrator through `POST /users`.
+The sign-up wizard always registers `portalRole: "parent"` and now sends the
+address and emergency-contact fields it collects. Staff accounts are expected to
+be created by an administrator through `POST /users`.
+
+`POST /users/reset-password` expects
+`{ "phone": "...", "email": "...", "newPassword": "..." }` and returns `204`
+whether or not the phone/email pair matched, so it cannot be used to discover
+accounts. A match updates the password; an account without an email on file
+cannot use self-service recovery.
 
 ### Staff endpoints (`portal_role = staff`)
 
@@ -273,13 +292,16 @@ tables as the dashboards.
 2. `public/pages/login/Login.html` — login screen. Submits to `POST /users/login`
    and stores the returned user in `localStorage` as the session. The session's
    `portal_role` (`parent` or `staff`) decides the landing page.
-3. `public/pages/signup/CreateAccount.html` — five-step sign-up wizard
+3. `public/pages/login/ForgotPassword.html` — password recovery. Submits phone,
+   email and a new password to `POST /users/reset-password`, then returns the
+   user to the login screen.
+4. `public/pages/signup/CreateAccount.html` — five-step sign-up wizard
    (personal info, contact details, home address, emergency contact, password).
-   The final step submits to `POST /users`, signs the new account in, and sends
-   parents to the parent portal.
-4. `public/pages/dashboard/parent_dashboard.html` — parent portal
+   The final step submits to `POST /users` with the address and emergency
+   details, signs the new account in, and sends parents to the parent portal.
+5. `public/pages/dashboard/parent_dashboard.html` — parent portal
    (`portal_role = parent`).
-5. `public/pages/dashboard/staff_dashboard.html` — staff dashboard
+6. `public/pages/dashboard/staff_dashboard.html` — staff dashboard
    (`portal_role = staff`).
 
 Both dashboards refuse to render without a session and redirect a signed-in user
@@ -292,15 +314,15 @@ who has the wrong role to the other dashboard.
   sessions or signed tokens before production.
 - Sessions are a client-side `localStorage` object and the `/users` endpoints are
   public, so a user can call them without signing in.
-- `users` has `address`, `emergency_name`, `emergency_phone` and `job_title`
-  columns, but `POST /users` and the sign-up wizard still ignore the address and
-  emergency details. `PATCH /api/parent/profile` and `db/seed.js` can set them.
+- Password recovery matches the phone and email on file, so parents who signed
+  up without an email must ask the centre to reset their password. Before
+  production, replace it with a time-limited reset token sent to the account
+  owner.
 - AI Assist is keyword-based; there is no language-model integration.
-- `db/init.js` is empty; the only schema is `db/init.sql`. Seed data lives in
-  `db/seed.js`.
-- The sign-up page loads its logo from an external `googleusercontent.com` URL
-  instead of `public/assets/hope_logo.png`.
-- There is no automated test suite yet.
+- The staff screens are read-only for children and staff accounts: creating,
+  editing or withdrawing records still goes through the API directly.
+- Unit tests cover the shared helpers and fee maths, not the database-backed
+  routes end to end.
 
 ## Design tokens
 

@@ -42,7 +42,7 @@
           <h1 class="font-display text-display-lg-mobile text-on-surface md:hidden">Welcome!</h1>
           <div class="hidden md:flex flex-col gap-1">
             <h2 class="font-headline text-headline-md text-on-surface">Sign in to your account</h2>
-            <p class="font-body text-body-sm text-on-surface-variant">Enter your staff credentials below.</p>
+            <p class="font-body text-body-sm text-on-surface-variant">Enter your phone number and password below.</p>
           </div>
 
           <form @submit.prevent="submit()" @input="clearError($event)" novalidate class="flex flex-col gap-6">
@@ -73,7 +73,7 @@
                 <span class="material-symbols-outlined text-[18px] animate-spin" x-show="loading" aria-hidden="true">progress_activity</span>
                 <span x-text="loading ? 'Logging in…' : 'Log In'">Log In</span>
               </button>
-              <a href="#forgot-password" class="link font-label text-label-md">Forgot password?</a>
+              <a href="./ForgotPassword.html" class="link font-label text-label-md">Forgot password?</a>
             </div>
           </form>
         </div>

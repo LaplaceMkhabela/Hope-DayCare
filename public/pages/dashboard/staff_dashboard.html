@@ -125,7 +125,7 @@
                     :class="status === s ? 'bg-primary text-on-primary' : 'text-on-surface-variant'" x-text="s + ' (' + (kids.counts[s] || 0) + ')'"></button>
           </template>
         </div>
-        <input type="search" x-model.debounce.300ms="q" @input="load()" placeholder="Search by name" class="field-input !w-auto flex-1 min-w-40">
+        <input type="search" x-model="q" @input.debounce.300ms="load()" placeholder="Search by name" class="field-input !w-auto flex-1 min-w-40">
       </div>
       <p x-show="!kids.items.length && !loading" class="text-on-surface-variant">No children in this list.</p>
       <div class="grid gap-3 md:grid-cols-2">

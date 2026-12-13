@@ -101,7 +101,9 @@ function Invoke-Native($command, [string[]]$arguments, [switch]$AllowFailure) {
     # PowerShell 5.1 (e.g. `az ... show` for a resource that does not exist yet).
     # Capture it as text instead and decide from the output and exit code.
     if ($command -match '(^|[\\/])az(\.cmd|\.exe)?$' -and $arguments -notcontains '--only-show-errors') {
-        $arguments = @('--only-show-errors') + $arguments
+        # Append rather than prepend: newer Azure CLI versions parse
+        # `az --only-show-errors account show` as an invalid command.
+        $arguments += '--only-show-errors'
     }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'

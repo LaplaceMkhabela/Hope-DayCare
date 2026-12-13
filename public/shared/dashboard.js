@@ -26,6 +26,8 @@ document.addEventListener('alpine:init', () => {
     status: 'enrolled', kids: { items: [], counts: {} },
     month: today().slice(0, 7), pay: { summary: {}, records: [] }, payFilter: 'all',
     staff: { items: [], counts: {} },
+    staffForm: { open: false, id: null, firstName: '', surname: '', phone: '', email: '', jobTitle: '', password: '', isActive: true },
+    staffSaving: false,
     fees: { baseFee: 0, discountPct: 0 },
     chat: [{ role: 'ai', text: "Hi! Ask me about attendance, unpaid fees, staff or parent messages." }], msg: '', thinking: false,
 
@@ -88,11 +90,51 @@ document.addEventListener('alpine:init', () => {
     },
     saveFees() { return this.run(async () => { this.fees = await api('PUT', '/fees', this.fees); this.flash('Fee settings saved'); }); },
 
+    // staff
+    newStaff() {
+      this.error = '';
+      this.staffForm = { open: true, id: null, firstName: '', surname: '', phone: '', email: '', jobTitle: '', password: '', isActive: true };
+    },
+    editStaff(s) {
+      this.error = '';
+      this.staffForm = {
+        open: true, id: s.id,
+        firstName: s.firstName || '', surname: s.surname || '', phone: s.phone || '',
+        email: s.email || '', jobTitle: s.jobTitle || '', password: '', isActive: s.isActive !== false
+      };
+    },
+    closeStaff() { this.staffForm.open = false; },
+    async saveStaff() {
+      const f = this.staffForm;
+      const body = {
+        firstName: f.firstName.trim(), surname: f.surname.trim(), phone: f.phone.trim(),
+        email: f.email.trim(), jobTitle: f.jobTitle.trim(), isActive: f.isActive
+      };
+      if (f.password) body.password = f.password;
+
+      this.staffSaving = true; this.error = '';
+      try {
+        if (f.id) await api('PATCH', '/staff/' + f.id, body);
+        else await api('POST', '/staff', body);
+        this.staff = await api('GET', '/staff');
+        this.closeStaff();
+        this.flash(f.id ? 'Staff member updated' : 'Staff member added');
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.staffSaving = false;
+      }
+    },
+
     // AI
     async ask(text) {
       text = (text || this.msg).trim(); if (!text) return;
+      const history = this.chat
+        .filter(m => m.role === 'me' || m.role === 'ai')
+        .slice(-8)
+        .map(m => ({ role: m.role === 'me' ? 'user' : 'assistant', content: m.text }));
       this.chat.push({ role: 'me', text }); this.msg = ''; this.thinking = true;
-      try { this.chat.push({ role: 'ai', text: (await api('POST', '/ai/chat', { message: text })).reply }); }
+      try { this.chat.push({ role: 'ai', text: (await api('POST', '/ai/chat', { message: text, history })).reply }); }
       catch (e) { this.chat.push({ role: 'ai', text: 'Sorry — ' + e.message }); }
       finally { this.thinking = false; }
     },

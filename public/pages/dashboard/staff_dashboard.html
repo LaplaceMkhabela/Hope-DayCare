@@ -169,14 +169,68 @@
     </section>
 
     <!-- STAFF -->
-    <section x-show="view === 'staff'" class="grid gap-3 md:grid-cols-2">
-      <template x-for="s in staff.items" :key="s.id">
-        <article class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-          <span class="w-12 h-12 rounded-full bg-secondary/20 grid place-items-center font-label" x-text="initials(s.name)"></span>
-          <div class="flex-1"><h2 class="font-title text-title-md" x-text="s.name"></h2><p class="text-body-sm text-on-surface-variant" x-text="s.jobTitle + ' · ' + s.phone"></p></div>
-          <span class="px-3 py-1 rounded-full bg-surface-container font-label text-label-sm" x-text="s.role"></span>
-        </article>
-      </template>
+    <section x-show="view === 'staff'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="font-label text-label-md text-on-surface-variant"
+           x-text="(staff.counts.staff || 0) + ' active' + (staff.counts.total > staff.counts.staff ? ' · ' + (staff.counts.total - staff.counts.staff) + ' inactive' : '')"></p>
+        <button class="btn btn-primary ml-auto" @click="newStaff()">
+          <span class="material-symbols-outlined" aria-hidden="true">person_add</span>Add staff member
+        </button>
+      </div>
+
+      <form x-show="staffForm.open" x-transition @submit.prevent="saveStaff()"
+            class="grid gap-4 md:grid-cols-2 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+        <header class="md:col-span-2 flex items-center justify-between gap-3">
+          <h2 class="font-title text-title-md" x-text="staffForm.id ? 'Edit staff member' : 'Add staff member'"></h2>
+          <button type="button" class="p-2 rounded-full hover:bg-surface-container" @click="closeStaff()" aria-label="Close staff form">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">First name</span>
+          <input type="text" x-model="staffForm.firstName" required maxlength="100" autocomplete="given-name" class="field-input"></label>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Surname</span>
+          <input type="text" x-model="staffForm.surname" required maxlength="100" autocomplete="family-name" class="field-input"></label>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Phone number</span>
+          <input type="tel" x-model="staffForm.phone" required placeholder="081 456 5643" autocomplete="tel" class="field-input"></label>
+        <label class="field"><span class="font-label text-label-md text-on-surface-variant">Email (optional)</span>
+          <input type="email" x-model="staffForm.email" autocomplete="email" class="field-input"></label>
+        <label class="field md:col-span-2"><span class="font-label text-label-md text-on-surface-variant">Job title</span>
+          <input type="text" x-model="staffForm.jobTitle" maxlength="100" placeholder="e.g. Teacher" class="field-input"></label>
+        <label class="field md:col-span-2">
+          <span class="font-label text-label-md text-on-surface-variant"
+                x-text="staffForm.id ? 'New password (leave blank to keep the current one)' : 'Temporary password'"></span>
+          <input type="password" x-model="staffForm.password" :required="!staffForm.id" minlength="8"
+                 autocomplete="new-password" placeholder="At least 8 characters" class="field-input"></label>
+        <label class="md:col-span-2 flex items-center gap-2 font-label text-label-md">
+          <input type="checkbox" x-model="staffForm.isActive" class="rounded border-outline-variant">
+          <span>Active — can sign in to the portal</span>
+        </label>
+
+        <div class="md:col-span-2 flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" @click="closeStaff()">Cancel</button>
+          <button class="btn btn-primary" :disabled="staffSaving"
+                  x-text="staffSaving ? 'Saving…' : (staffForm.id ? 'Save changes' : 'Add staff member')"></button>
+        </div>
+      </form>
+
+      <p x-show="!staff.items.length && !loading" class="text-on-surface-variant">No staff members yet.</p>
+      <div class="grid gap-3 md:grid-cols-2">
+        <template x-for="s in staff.items" :key="s.id">
+          <article class="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
+            <span class="w-12 h-12 rounded-full bg-secondary/20 grid place-items-center font-label" x-text="initials(s.name)"></span>
+            <div class="flex-1 min-w-40">
+              <h2 class="font-title text-title-md" x-text="s.name"></h2>
+              <p class="text-body-sm text-on-surface-variant" x-text="(s.jobTitle || 'Staff') + ' · ' + s.phone"></p>
+              <p x-show="s.email" class="text-body-sm text-on-surface-variant" x-text="s.email"></p>
+            </div>
+            <span class="px-3 py-1 rounded-full font-label text-label-sm"
+                  :class="s.isActive ? 'bg-success/15 text-on-surface' : 'bg-surface-container text-on-surface-variant'"
+                  x-text="s.isActive ? 'Active' : 'Inactive'"></span>
+            <button class="btn btn-secondary !py-1.5" @click="editStaff(s)">Edit</button>
+          </article>
+        </template>
+      </div>
     </section>
 
     <!-- FEES -->

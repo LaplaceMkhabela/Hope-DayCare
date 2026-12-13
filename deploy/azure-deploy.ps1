@@ -268,8 +268,24 @@ if ($pg) {
         '--storage-size', '32',
         '--backup-retention', '7',
         '--public-access', '0.0.0.0',
-        '--database-name', $DbName,
         '--yes',
+        '--output', 'none'
+    ) | Out-Null
+}
+
+Step "Database $DbName"
+$db = Get-AzJson @('postgres', 'flexible-server', 'db', 'show', '--resource-group', $ResourceGroup, '--server-name', $DbServerName, '--name', $DbName, '-o', 'json')
+if ($db) {
+    Note 'Database already exists.'
+} else {
+    # Azure CLI 2.94 no longer creates the initial database as part of
+    # `flexible-server create`; --database-name is now reserved for elastic
+    # clusters. Create it explicitly instead.
+    Invoke-Native 'az' @(
+        'postgres', 'flexible-server', 'db', 'create',
+        '--resource-group', $ResourceGroup,
+        '--server-name', $DbServerName,
+        '--name', $DbName,
         '--output', 'none'
     ) | Out-Null
 }

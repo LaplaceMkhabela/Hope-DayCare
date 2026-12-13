@@ -38,14 +38,25 @@ function Fail($message) {
     Write-Host "`nERROR: $message" -ForegroundColor Red
     exit 1
 }
+$script:LastExitCode = 0
 function AzText($arguments) {
-    $text = & az @arguments 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) { return '' }
-    return $text.Trim()
+    # See azure-deploy.ps1: capture native stderr instead of letting
+    # $ErrorActionPreference = 'Stop' turn it into a terminating error.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $lines = & az @arguments 2>&1
+        $script:LastExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    return ((@($lines) | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
+    }) -join [Environment]::NewLine).Trim()
 }
 function AzJson($arguments) {
     $text = AzText $arguments
-    if (-not $text) { return $null }
+    if ($script:LastExitCode -ne 0 -or -not $text) { return $null }
     return ($text | ConvertFrom-Json)
 }
 
@@ -76,8 +87,8 @@ $appId = (AzText @('ad', 'app', 'list', '--display-name', $AppRegistrationName, 
 if ($appId) {
     Note "Reusing $appId"
 } else {
-    $appId = (& az ad app create --display-name $AppRegistrationName --query appId -o tsv 2>&1 | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0) {
+    $appId = (AzText @('ad', 'app', 'create', '--display-name', $AppRegistrationName, '--query', 'appId', '-o', 'tsv'))
+    if ($script:LastExitCode -ne 0) {
         Fail @'
 Creating the app registration needs Entra permissions (Application Administrator
 or Owner). Ask a tenant admin to run this script, or deploy from GitHub with a
@@ -89,14 +100,20 @@ publish profile instead:
 }
 
 Step 'Service principal'
-& az ad sp create --id $appId --output none 2>&1 | Out-Null
-$spObjectId = (& az ad sp show --id $appId --query id -o tsv 2>&1 | Out-String).Trim()
+AzText @('ad', 'sp', 'create', '--id', $appId, '--output', 'none') | Out-Null
+$spObjectId = (AzText @('ad', 'sp', 'show', '--id', $appId, '--query', 'id', '-o', 'tsv'))
 if (-not $spObjectId) { Fail 'Could not create the service principal.' }
 
 Step "Role assignment: Website Contributor on $ResourceGroup"
 $scope = "/subscriptions/$subscriptionId/resourceGroups/$ResourceGroup"
-& az role assignment create --assignee-object-id $spObjectId --assignee-principal-type ServicePrincipal `
-    --role 'Website Contributor' --scope $scope --output none 2>&1 | Out-Null
+AzText @(
+    'role', 'assignment', 'create',
+    '--assignee-object-id', $spObjectId,
+    '--assignee-principal-type', 'ServicePrincipal',
+    '--role', 'Website Contributor',
+    '--scope', $scope,
+    '--output', 'none'
+) | Out-Null
 Note 'Granted (an existing assignment is left as-is).'
 
 Step "Federated credential for repo:$GitHubRepo branch $Branch"
@@ -109,8 +126,8 @@ $credential = [ordered]@{
 $credFile = Join-Path $env:TEMP ("gh-federated-" + [guid]::NewGuid().ToString('N') + ".json")
 $credential | ConvertTo-Json -Compress | Set-Content -Path $credFile -Encoding ASCII
 try {
-    & az ad app federated-credential create --id $appId --parameters "@$credFile" --output none 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) {
+    AzText @('ad', 'app', 'federated-credential', 'create', '--id', $appId, '--parameters', "@$credFile", '--output', 'none') | Out-Null
+    if ($script:LastExitCode -ne 0) {
         Note 'Credential already exists or could not be created - verify it in the portal:'
         Note "  Entra ID > App registrations > $AppRegistrationName > Certificates & secrets > Federated credentials"
     } else {

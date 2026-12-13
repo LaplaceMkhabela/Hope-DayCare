@@ -96,16 +96,31 @@ function New-Secret([int]$Length = 24) {
     -join (($mandatory.ToCharArray() + $random) | Get-Random -Count $Length)
 }
 function Invoke-Native($command, [string[]]$arguments, [switch]$AllowFailure) {
-    $output = & $command @arguments 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) {
-        Write-Host $output -ForegroundColor DarkGray
-        Fail "'$command $($arguments -join ' ')' failed with exit code $LASTEXITCODE."
+    # Native commands write errors to stderr, and with $ErrorActionPreference
+    # 'Stop' a redirected stderr line becomes a terminating error in Windows
+    # PowerShell 5.1 (e.g. `az ... show` for a resource that does not exist yet).
+    # Capture it as text instead and decide based on the exit code.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $lines = & $command @arguments 2>&1
+        $script:LastExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previous
     }
-    return $output
+    $text = (@($lines) | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
+    }) -join [Environment]::NewLine
+    if ($script:LastExitCode -ne 0 -and -not $AllowFailure) {
+        Write-Host $text -ForegroundColor DarkGray
+        Fail "'$command $($arguments -join ' ')' failed with exit code $script:LastExitCode."
+    }
+    return $text
 }
+$script:LastExitCode = 0
 function Get-AzJson($arguments) {
     $text = Invoke-Native 'az' $arguments -AllowFailure
-    if ($LASTEXITCODE -ne 0) { return $null }
+    if ($script:LastExitCode -ne 0 -or -not $text) { return $null }
     return ($text | ConvertFrom-Json)
 }
 function Save-State {
@@ -411,8 +426,8 @@ if ($SkipDeploy) {
 
             $scriptOutput = ''
             $env:DATABASE_URL = $dbUrl
-            $scriptOutput = (& node 'db/init.js' 2>&1 | Out-String)
-            if ($LASTEXITCODE -ne 0) {
+            $scriptOutput = Invoke-Native 'node' @('db/init.js') -AllowFailure
+            if ($script:LastExitCode -ne 0) {
                 if ($scriptOutput -match 'self[- ]signed certificate|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN|unable to get local issuer|unable to verify the first certificate') {
                     Warn 'The server certificate is not in this machine''s trust store.'
                     Note 'Retrying with sslmode=no-verify (traffic stays encrypted, chain is not validated).'
@@ -425,9 +440,9 @@ if ($SkipDeploy) {
                         '--settings', "DATABASE_URL=$dbUrl",
                         '--output', 'none'
                     ) | Out-Null
-                    $scriptOutput = (& node 'db/init.js' 2>&1 | Out-String)
+                    $scriptOutput = Invoke-Native 'node' @('db/init.js') -AllowFailure
                 }
-                if ($LASTEXITCODE -ne 0) {
+                if ($script:LastExitCode -ne 0) {
                     Write-Host $scriptOutput -ForegroundColor DarkGray
                     Fail 'Applying the schema failed. Check the database firewall and DATABASE_URL above.'
                 }
@@ -436,8 +451,8 @@ if ($SkipDeploy) {
 
             if ($Seed) {
                 Step 'Seeding development data'
-                $scriptOutput = (& node 'db/seed.js' 2>&1 | Out-String)
-                if ($LASTEXITCODE -ne 0) {
+                $scriptOutput = Invoke-Native 'node' @('db/seed.js') -AllowFailure
+                if ($script:LastExitCode -ne 0) {
                     Write-Host $scriptOutput -ForegroundColor DarkGray
                     Fail 'Seeding failed.'
                 }

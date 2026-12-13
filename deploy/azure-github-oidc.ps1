@@ -42,6 +42,10 @@ $script:LastExitCode = 0
 function AzText($arguments) {
     # See azure-deploy.ps1: capture native stderr instead of letting
     # $ErrorActionPreference = 'Stop' turn it into a terminating error.
+    # --only-show-errors keeps warnings out of the values we parse (IDs, JSON).
+    if ($arguments -notcontains '--only-show-errors') {
+        $arguments = @('--only-show-errors') + $arguments
+    }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -50,14 +54,21 @@ function AzText($arguments) {
     } finally {
         $ErrorActionPreference = $previous
     }
-    return ((@($lines) | ForEach-Object {
+    $text = ((@($lines) | ForEach-Object {
         if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
     }) -join [Environment]::NewLine).Trim()
+    # Some launchers return 0 for a failed az; its "ERROR:" prefix is the backup signal.
+    if ($script:LastExitCode -eq 0 -and $text -match '(?m)^ERROR:') { $script:LastExitCode = 1 }
+    return $text
 }
 function AzJson($arguments) {
     $text = AzText $arguments
     if ($script:LastExitCode -ne 0 -or -not $text) { return $null }
-    return ($text | ConvertFrom-Json)
+    try {
+        return ($text | ConvertFrom-Json)
+    } catch {
+        return $null
+    }
 }
 
 if (-not (Get-Command az -ErrorAction SilentlyContinue)) {

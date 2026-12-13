@@ -99,7 +99,10 @@ function Invoke-Native($command, [string[]]$arguments, [switch]$AllowFailure) {
     # Native commands write errors to stderr, and with $ErrorActionPreference
     # 'Stop' a redirected stderr line becomes a terminating error in Windows
     # PowerShell 5.1 (e.g. `az ... show` for a resource that does not exist yet).
-    # Capture it as text instead and decide based on the exit code.
+    # Capture it as text instead and decide from the output and exit code.
+    if ($command -match '(^|[\\/])az(\.cmd|\.exe)?$' -and $arguments -notcontains '--only-show-errors') {
+        $arguments = @('--only-show-errors') + $arguments
+    }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -111,17 +114,38 @@ function Invoke-Native($command, [string[]]$arguments, [switch]$AllowFailure) {
     $text = (@($lines) | ForEach-Object {
         if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { [string]$_ }
     }) -join [Environment]::NewLine
-    if ($script:LastExitCode -ne 0 -and -not $AllowFailure) {
+    # The exit code is the primary signal, but some shells/launchers hand back 0
+    # for a failed az.cmd. az prefixes genuine failures with "ERROR:", so treat
+    # that as a failure too.
+    $failed = $script:LastExitCode -ne 0
+    if (-not $failed -and $command -match '(^|[\\/])az(\.cmd|\.exe)?$' -and $text -match '(?m)^ERROR:') {
+        $script:LastExitCode = 1
+        $failed = $true
+    }
+    if ($failed -and -not $AllowFailure) {
         Write-Host $text -ForegroundColor DarkGray
-        Fail "'$command $($arguments -join ' ')' failed with exit code $script:LastExitCode."
+        Fail "'$command $($arguments -join ' ')' failed (exit code $script:LastExitCode)."
     }
     return $text
 }
 $script:LastExitCode = 0
 function Get-AzJson($arguments) {
+    # Used to probe for resources that may not exist yet, so a failure here
+    # means "absent" rather than "stop". Parse defensively: whatever comes back
+    # is only useful when it is JSON.
     $text = Invoke-Native 'az' $arguments -AllowFailure
-    if ($script:LastExitCode -ne 0 -or -not $text) { return $null }
-    return ($text | ConvertFrom-Json)
+    if (-not $text -or $text -match '(?m)^ERROR:') { return $null }
+    try {
+        return ($text | ConvertFrom-Json)
+    } catch {
+        # Tolerate a stray warning line around the JSON body.
+        $start = $text.IndexOf('{')
+        $end = $text.LastIndexOf('}')
+        if ($start -ge 0 -and $end -gt $start) {
+            try { return ($text.Substring($start, $end - $start + 1) | ConvertFrom-Json) } catch { }
+        }
+        return $null
+    }
 }
 function Save-State {
     $data = [ordered]@{
@@ -427,7 +451,8 @@ if ($SkipDeploy) {
             $scriptOutput = ''
             $env:DATABASE_URL = $dbUrl
             $scriptOutput = Invoke-Native 'node' @('db/init.js') -AllowFailure
-            if ($script:LastExitCode -ne 0) {
+            $initFailed = ($script:LastExitCode -ne 0) -or ($scriptOutput -match 'Schema init failed')
+            if ($initFailed) {
                 if ($scriptOutput -match 'self[- ]signed certificate|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN|unable to get local issuer|unable to verify the first certificate') {
                     Warn 'The server certificate is not in this machine''s trust store.'
                     Note 'Retrying with sslmode=no-verify (traffic stays encrypted, chain is not validated).'
@@ -441,8 +466,9 @@ if ($SkipDeploy) {
                         '--output', 'none'
                     ) | Out-Null
                     $scriptOutput = Invoke-Native 'node' @('db/init.js') -AllowFailure
+                    $initFailed = ($script:LastExitCode -ne 0) -or ($scriptOutput -match 'Schema init failed')
                 }
-                if ($script:LastExitCode -ne 0) {
+                if ($initFailed) {
                     Write-Host $scriptOutput -ForegroundColor DarkGray
                     Fail 'Applying the schema failed. Check the database firewall and DATABASE_URL above.'
                 }
@@ -452,7 +478,7 @@ if ($SkipDeploy) {
             if ($Seed) {
                 Step 'Seeding development data'
                 $scriptOutput = Invoke-Native 'node' @('db/seed.js') -AllowFailure
-                if ($script:LastExitCode -ne 0) {
+                if ($script:LastExitCode -ne 0 -or $scriptOutput -match 'Seed failed:') {
                     Write-Host $scriptOutput -ForegroundColor DarkGray
                     Fail 'Seeding failed.'
                 }

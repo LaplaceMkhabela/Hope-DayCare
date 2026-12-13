@@ -43,11 +43,51 @@
   <!-- Top bar -->
   <header class="sticky top-0 z-20 flex items-center gap-3 px-4 lg:px-8 py-3 bg-surface/90 backdrop-blur border-b border-outline-variant/40">
     <button class="lg:hidden p-1" @click="menu = true" aria-label="Open navigation menu"><span class="material-symbols-outlined">menu</span></button>
+    <template x-if="view === 'payment-records'">
+      <a href="#/payments" class="inline-flex items-center gap-1 text-primary font-label text-label-lg hover:underline">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span><span>Payments</span>
+      </a>
+    </template>
+    <span x-show="view === 'payment-records'" class="text-outline-variant" aria-hidden="true">/</span>
     <h1 class="font-headline text-headline-md" x-text="title"></h1>
-    <span class="ml-auto font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
+
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+      <template x-if="view === 'payments'">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="month-picker-btn" type="button" aria-label="Select payment month and year"
+                  :aria-expanded="pickerOpen" aria-controls="month-year-picker-modal" @click="openPicker()"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40 text-on-surface hover:bg-surface-container transition-colors">
+            <span class="font-label text-label-md tabular-nums" x-text="monthLabel"></span>
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">calendar_today</span>
+          </button>
+
+          <button id="generate-payments-btn" type="button" @click="generate()" :disabled="generating"
+                  class="inline-flex items-center justify-center gap-2 font-label text-label-md px-4 py-2 rounded-full shadow-sm transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                  :class="generated ? 'bg-success text-on-success' : 'bg-primary text-on-primary hover:bg-primary-container'">
+            <span class="material-symbols-outlined text-[18px]" :class="generating ? 'animate-spin' : ''" aria-hidden="true"
+                  x-text="generating ? 'progress_activity' : (generated ? 'check_circle' : 'receipt_long')"></span>
+            <span x-text="generating ? 'Generating payments…' : (generated ? 'Payments generated' : 'Generate monthly payments')"></span>
+          </button>
+
+          <a href="#/payment-records"
+             class="inline-flex items-center justify-center gap-2 bg-surface-container-low text-on-surface border border-outline-variant/40 font-label text-label-md px-4 py-2 rounded-full hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">account_balance_wallet</span>
+            <span>View payment records</span>
+          </a>
+        </div>
+      </template>
+
+      <template x-if="view === 'payment-records'">
+        <span class="font-label text-label-md text-on-surface-variant tabular-nums" x-text="monthLabel"></span>
+      </template>
+
+      <template x-if="view !== 'payments' && view !== 'payment-records'">
+        <span class="font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
+      </template>
+    </div>
   </header>
 
-  <main class="p-4 lg:p-8 flex flex-col gap-6 max-w-5xl">
+  <main class="p-4 lg:p-8 flex flex-col gap-6 w-full max-w-6xl mx-auto">
     <div x-show="error" x-text="error" class="form-alert" role="alert"></div>
     <div x-show="loading" class="flex items-center gap-2 text-on-surface-variant"><span class="material-symbols-outlined animate-spin">progress_activity</span>Loading…</div>
 
@@ -140,32 +180,121 @@
     </section>
 
     <!-- PAYMENTS -->
-    <section x-show="view === 'payments'" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <input type="month" x-model="month" @change="load()" class="field-input !w-auto" aria-label="Payment month">
-        <button class="btn btn-secondary" @click="generate()" :disabled="loading">Generate monthly payments</button>
-      </div>
-      <article class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-        <span class="font-label text-label-md text-on-surface-variant">Collected</span>
-        <p class="font-headline text-headline-lg" x-text="money(pay.summary.collected)"></p>
-        <p class="text-body-sm text-on-surface-variant" x-text="'Out of ' + money(pay.summary.expected) + ' expected'"></p>
-        <div class="h-2 mt-3 rounded-full bg-surface-container overflow-hidden"><div class="h-full progress-fill" :style="{ width: Math.min(100, (pay.summary.collected / (pay.summary.expected || 1)) * 100) + '%' }"></div></div>
+    <section x-show="view === 'payments'" class="flex flex-col gap-6">
+      <!-- Revenue summary: one column per month of the selected year -->
+      <article class="w-full bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/40 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-title text-title-md">Revenue Summary</h2>
+          <a href="#/payment-records" class="inline-flex items-center gap-1 font-label text-label-md text-on-surface-variant hover:text-primary transition-colors">
+            <span>Records</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+
+        <div class="flex items-stretch gap-2">
+          <div class="flex flex-col justify-between pb-6 pr-1 font-label text-label-sm text-on-surface-variant tabular-nums text-right select-none" aria-hidden="true">
+            <template x-for="t in chartTicks" :key="t"><span x-text="t"></span></template>
+          </div>
+          <div class="relative flex-1 flex flex-col min-w-0">
+            <div class="relative h-96 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+              <template x-for="i in 5" :key="i"><div class="border-t border-dashed border-outline-variant/30 w-full"></div></template>
+            </div>
+            <div class="absolute inset-x-0 top-0 h-96 grid grid-cols-12 gap-3">
+              <template x-for="m in yearBars" :key="m.month">
+                <div class="h-full bg-surface-container/60 rounded-full flex items-end overflow-hidden"
+                     :title="m.label + ': ' + money(m.collected) + ' collected'">
+                  <div class="w-full bar-gradient rounded-full transition-all duration-300" :style="{ height: barHeight(m.collected) + '%' }"></div>
+                </div>
+              </template>
+            </div>
+            <div class="grid grid-cols-12 gap-3 pt-2 text-center font-label text-label-sm text-on-surface-variant" aria-hidden="true">
+              <template x-for="m in yearBars" :key="'label-' + m.month"><span x-text="m.label"></span></template>
+            </div>
+          </div>
+        </div>
       </article>
-      <div class="flex gap-1 p-1 rounded-full bg-surface-container self-start" role="tablist">
-        <template x-for="f in ['all', 'paid', 'unpaid']">
-          <button role="tab" @click="payFilter = f" class="px-3 py-1 rounded-full capitalize font-label text-label-md" x-text="f"
-                  :class="payFilter === f ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"></button>
+
+      <!-- Total balance for the selected month -->
+      <article class="w-full bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 flex flex-col gap-4">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-surface-variant">Total Balance</span>
+            <p class="font-headline text-display-lg-mobile text-on-surface tabular-nums" x-text="money(pay.summary.collected)"></p>
+            <p class="font-body text-body-md text-on-surface-variant tabular-nums" x-text="'Out of ' + money(pay.summary.expected) + ' expected'"></p>
+          </div>
+
+          <div class="flex items-center gap-8">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Remaining</span>
+              <span class="font-headline text-headline-sm text-on-surface tabular-nums" x-text="money(balanceRemaining)"></span>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Paid</span>
+              <span class="font-headline text-headline-sm text-primary tabular-nums" x-text="paidPct + '%'"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden" role="progressbar"
+             :aria-valuenow="paidPct" aria-valuemin="0" aria-valuemax="100" aria-label="Payment progress">
+          <div class="h-full rounded-full bg-primary transition-all duration-300" :style="{ width: paidPct + '%' }"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- PAYMENT RECORDS -->
+    <section x-show="view === 'payment-records'" class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div role="tablist" aria-label="Payment status filter" class="inline-flex items-center gap-1 bg-surface-container p-1 rounded-full">
+          <template x-for="f in [['all', 'All'], ['paid', 'Paid'], ['unpaid', 'Unpaid']]" :key="f[0]">
+            <button role="tab" :aria-selected="payFilter === f[0]" @click="payFilter = f[0]"
+                    class="py-2 px-4 rounded-full font-label text-label-md transition-colors"
+                    :class="payFilter === f[0] ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'">
+              <span x-text="f[1] + ' (' + (f[0] === 'all' ? records.length : (f[0] === 'paid' ? paidCount : unpaidCount)) + ')'"></span>
+            </button>
+          </template>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="relative w-64 flex items-center">
+            <span class="sr-only">Search parent records</span>
+            <span class="material-symbols-outlined text-[20px] text-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" x-model="recordQuery" placeholder="Search parent or phone"
+                   class="w-full rounded-md border border-outline-variant bg-surface-container-lowest pl-10 pr-4 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <span class="font-label text-label-md text-on-surface-variant tabular-nums"
+                x-text="filteredRecords.length + (filteredRecords.length === 1 ? ' record' : ' records')"></span>
+        </div>
+      </div>
+
+      <p x-show="!filteredRecords.length && !loading" class="text-on-surface-variant">No payment records for this month.</p>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <template x-for="r in filteredRecords" :key="r.id">
+          <article class="bg-surface-container-lowest rounded-xl p-5 border border-outline-variant/40 hover:border-primary/50 transition-colors flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex flex-col gap-1">
+                <h2 class="font-title text-title-md" x-text="r.parent"></h2>
+                <p class="font-body text-body-sm text-on-surface-variant tabular-nums" x-text="r.phone"></p>
+              </div>
+              <span class="border font-label text-label-sm px-3 py-1 rounded-full shrink-0 capitalize"
+                    :class="r.status === 'paid' ? 'border-success text-success' : 'border-error text-error'" x-text="r.status"></span>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-outline-variant/30">
+              <div class="flex flex-col gap-1">
+                <span class="font-headline text-headline-sm text-on-surface tabular-nums" x-text="money(r.amount)"></span>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums"
+                      x-text="r.status === 'paid' ? ((r.method || 'Manual') + ' · ' + r.paidOn) : ('Due ' + r.due)"></span>
+              </div>
+              <button x-show="r.status !== 'paid'" @click="markPaid(r)"
+                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-primary text-on-primary hover:bg-primary-container font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+                <span>Mark paid</span>
+              </button>
+            </div>
+          </article>
         </template>
       </div>
-      <template x-for="r in records" :key="r.id">
-        <article class="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-          <div class="flex-1 min-w-40"><h2 class="font-title text-title-md" x-text="r.parent"></h2><p class="text-body-sm text-on-surface-variant" x-text="r.phone"></p></div>
-          <div class="text-right"><span class="block font-mono text-mono-md" x-text="money(r.amount)"></span>
-            <span class="text-body-sm text-on-surface-variant" x-text="r.status === 'paid' ? (r.method || '') + ' · ' + r.paidOn : 'Due ' + r.due"></span></div>
-          <span class="px-3 py-1 rounded-full font-label text-label-sm" :class="r.status === 'paid' ? 'bg-success text-on-success' : 'bg-error text-on-error'" x-text="r.status"></span>
-          <button x-show="r.status !== 'paid'" class="btn btn-secondary !py-1.5" @click="markPaid(r)">Mark paid</button>
-        </article>
-      </template>
     </section>
 
     <!-- STAFF -->
@@ -273,6 +402,35 @@
   </main>
 
   <div x-show="toast" x-transition class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg" x-text="toast"></div>
+
+  <!-- Month & year picker -->
+  <div id="month-year-picker-modal" x-show="pickerOpen" x-cloak
+       class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Select month and year">
+    <div class="fixed inset-0 bg-black/50" @click="closePicker()"></div>
+    <div class="relative z-10 w-full max-w-xs bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container inline-flex items-center justify-center"
+                @click="shiftYear(-1)" aria-label="Previous year">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+        </button>
+        <span class="font-headline text-headline-sm text-on-surface tabular-nums" x-text="pickerYear"></span>
+        <button type="button" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container inline-flex items-center justify-center"
+                @click="shiftYear(1)" aria-label="Next year">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <template x-for="(m, i) in monthNames" :key="m">
+          <button type="button" @click="selectMonth(i)"
+                  class="py-2 rounded-lg font-label text-label-md transition-colors"
+                  :class="(pickerYear === Number(month.slice(0, 4)) && i === Number(month.slice(5, 7)) - 1)
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-container-low text-on-surface hover:bg-surface-container'"
+                  x-text="m"></button>
+        </template>
+      </div>
+    </div>
+  </div>
 </div>
 </body>
 </html>

@@ -278,7 +278,7 @@ cannot use self-service recovery.
 | GET    | `/api/attendance?date=YYYY-MM-DD` | Daily roll for a date                            |
 | PUT    | `/api/attendance?date=YYYY-MM-DD` | Save `{ records: [{ childId, present }] }`       |
 | GET    | `/api/children?status=&q=`        | Children by `enrolled`, `pending` or `withdrawn` |
-| GET    | `/api/payments?month=YYYY-MM`     | Bills and collected/expected totals              |
+| GET    | `/api/payments?month=YYYY-MM`     | Bills, monthly totals and the year's revenue series |
 | POST   | `/api/payments/generate`          | Create missing bills for `{ month }`             |
 | PATCH  | `/api/payments/:id`               | `{ status: "paid" \| "unpaid" }`                 |
 | GET    | `/api/staff`                      | Staff list, active and inactive                  |

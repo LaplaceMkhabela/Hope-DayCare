@@ -17,6 +17,7 @@ document.addEventListener('alpine:init', () => {
     { id: 'ai',        label: 'AI Assist',  icon: 'auto_awesome' }
   ];
   const today = () => new Date().toISOString().slice(0, 10);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   Alpine.data('app', () => ({
     nav: NAV, view: 'dashboard', menu: false, loading: false, error: '', toast: '',
@@ -24,7 +25,9 @@ document.addEventListener('alpine:init', () => {
     d: null, trend: 'daily',
     date: today(), roll: [], q: '', dirty: false,
     status: 'enrolled', kids: { items: [], counts: {} },
-    month: today().slice(0, 7), pay: { summary: {}, records: [] }, payFilter: 'all',
+    month: today().slice(0, 7), pay: { summary: {}, records: [], yearly: [] }, payFilter: 'all', recordQuery: '',
+    monthNames: MONTHS, pickerOpen: false, pickerYear: Number(today().slice(0, 4)),
+    generating: false, generated: false,
     staff: { items: [], counts: {} },
     staffForm: { open: false, id: null, firstName: '', surname: '', phone: '', email: '', jobTitle: '', password: '', isActive: true },
     staffSaving: false,
@@ -35,7 +38,10 @@ document.addEventListener('alpine:init', () => {
       const go = () => { this.view = (location.hash.replace('#/', '') || 'dashboard'); this.menu = false; this.load(); };
       window.addEventListener('hashchange', go); go();
     },
-    get title() { return (NAV.find(n => n.id === this.view) || NAV[0]).label; },
+    get title() {
+      if (this.view === 'payment-records') return 'Payment Records';
+      return (NAV.find(n => n.id === this.view) || NAV[0]).label;
+    },
     money: n => 'R ' + Number(n || 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     initials: n => (n || '').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(),
     flash(t) { this.toast = t; setTimeout(() => this.toast = '', 2500); },
@@ -50,7 +56,7 @@ document.addEventListener('alpine:init', () => {
         if (v === 'dashboard')  this.d = await api('GET', '/dashboard/summary');
         if (v === 'attendance') { this.roll = (await api('GET', '/attendance?date=' + this.date)).items; this.dirty = false; }
         if (v === 'children')   this.kids = await api('GET', `/children?status=${this.status}&q=${encodeURIComponent(this.q)}`);
-        if (v === 'payments')   this.pay = await api('GET', '/payments?month=' + this.month);
+        if (v === 'payments' || v === 'payment-records') this.pay = await api('GET', '/payments?month=' + this.month);
         if (v === 'staff')      this.staff = await api('GET', '/staff');
         if (v === 'fees')       this.fees = await api('GET', '/fees');
       });
@@ -71,15 +77,71 @@ document.addEventListener('alpine:init', () => {
     },
 
     // payments
-    get records() { return this.pay.records.filter(r => this.payFilter === 'all' || r.status === this.payFilter); },
+    get monthLabel() {
+      const [year, month] = this.month.split('-');
+      return MONTHS[Number(month) - 1] + ' ' + year;
+    },
+    openPicker() { this.pickerYear = Number(this.month.slice(0, 4)); this.pickerOpen = true; },
+    closePicker() { this.pickerOpen = false; },
+    shiftYear(delta) { this.pickerYear += delta; },
+    selectMonth(index) {
+      this.month = this.pickerYear + '-' + String(index + 1).padStart(2, '0');
+      this.pickerOpen = false;
+      return this.load();
+    },
+    get yearBars() { return this.pay.yearly || []; },
+    get chartStep() {
+      const peak = Math.max(0, ...this.yearBars.map(m => Number(m.collected) || 0));
+      return Math.max(1000, Math.ceil(peak / 4 / 1000) * 1000);
+    },
+    get chartMax() { return this.chartStep * 4; },
+    get chartTicks() {
+      return [4, 3, 2, 1, 0].map(n => n === 0 ? '0' : (n * this.chartStep / 1000) + 'k');
+    },
+    barHeight(value) {
+      const pct = Math.round((Number(value || 0) / this.chartMax) * 100);
+      return value > 0 ? Math.max(2, Math.min(100, pct)) : 0;
+    },
+    get balanceRemaining() {
+      return Math.max(0, Number(this.pay.summary.expected || 0) - Number(this.pay.summary.collected || 0));
+    },
+    get paidPct() {
+      const expected = Number(this.pay.summary.expected || 0);
+      return expected ? Math.round((Number(this.pay.summary.collected || 0) / expected) * 100) : 0;
+    },
+    get records() { return this.pay.records || []; },
+    get paidCount() { return this.records.filter(r => r.status === 'paid').length; },
+    get unpaidCount() { return this.records.filter(r => r.status !== 'paid').length; },
+    get filteredRecords() {
+      const q = this.recordQuery.trim().toLowerCase();
+      return this.records.filter(r => {
+        const matchesStatus = this.payFilter === 'all' || r.status === this.payFilter;
+        const haystack = (r.parent + ' ' + (r.phone || '')).toLowerCase();
+        return matchesStatus && (!q || haystack.includes(q));
+      });
+    },
     markPaid(r) {
       return this.run(async () => {
-        Object.assign(r, await api('PATCH', '/payments/' + r.id, { status: 'paid' }));
-        this.pay.summary = (await api('GET', '/payments?month=' + this.month)).summary; this.flash('Marked as paid');
+        await api('PATCH', '/payments/' + r.id, { status: 'paid' });
+        this.pay = await api('GET', '/payments?month=' + this.month);
+        this.flash('Marked as paid');
       });
     },
     generate() {
-      return this.run(async () => { await api('POST', '/payments/generate', { month: this.month }); this.flash('Payments generated'); await this.load(); });
+      if (this.generating) return;
+      return this.run(async () => {
+        this.generating = true;
+        this.generated = false;
+        try {
+          await api('POST', '/payments/generate', { month: this.month });
+          this.pay = await api('GET', '/payments?month=' + this.month);
+          this.generated = true;
+          this.flash('Payments generated');
+          setTimeout(() => { this.generated = false; }, 2000);
+        } finally {
+          this.generating = false;
+        }
+      });
     },
 
     // fees

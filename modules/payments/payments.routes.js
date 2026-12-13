@@ -32,7 +32,7 @@ router.get('/', async (req, res, next) => {
   }
 
   try {
-    const [records, summary] = await Promise.all([
+    const [records, summary, yearly] = await Promise.all([
       query(
         `${RECORD_SELECT}
          WHERE p.billing_month = $1
@@ -46,9 +46,34 @@ router.get('/', async (req, res, next) => {
          WHERE billing_month = $1;`,
         [month]
       ),
+      // Twelve months of the selected year, including months with no payments,
+      // so the revenue chart always has one column per month.
+      query(
+        `WITH months AS (
+           SELECT generate_series(
+                    date_trunc('year', $1::date),
+                    date_trunc('year', $1::date) + interval '11 months',
+                    interval '1 month'
+                  )::date AS month
+         )
+         SELECT to_char(m.month, 'Mon') AS label,
+                to_char(m.month, 'YYYY-MM') AS month,
+                COALESCE(sum(p.amount) FILTER (WHERE p.status = 'paid'), 0)::float8 AS collected,
+                COALESCE(sum(p.amount), 0)::float8 AS expected
+         FROM months m
+         LEFT JOIN payments p ON p.billing_month = m.month
+         GROUP BY m.month
+         ORDER BY m.month;`,
+        [month]
+      ),
     ]);
 
-    res.json({ month, summary: summary.rows[0], records: records.rows });
+    res.json({
+      month,
+      summary: summary.rows[0],
+      yearly: yearly.rows,
+      records: records.rows,
+    });
   } catch (error) {
     next(error);
   }

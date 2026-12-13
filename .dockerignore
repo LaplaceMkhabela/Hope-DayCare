@@ -15,6 +15,10 @@ pnpm-debug.log*
 .vscode
 .idea
 
+# Azure deployment assets (not needed in the image)
+deploy
+.github
+
 coverage
 dist
 build

@@ -1,0 +1,101 @@
+name: Deploy to Azure App Service
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-azure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+  # Azure values are configured after `deploy/azure-deploy.ps1` and
+  # `deploy/azure-github-oidc.ps1`. Until then the deploy job is skipped rather
+  # than failing on missing credentials.
+  check:
+    name: Check Azure configuration
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+        run: |
+          if [ -n "$AZURE_WEBAPP_NAME" ] && [ -n "$AZURE_CLIENT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Azure deployment skipped: set AZURE_WEBAPP_NAME and the AZURE_* secrets (see DEPLOY-AZURE.md section 4)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy
+    needs: [test, check]
+    if: needs.check.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package application
+        run: |
+          zip -r app.zip . \
+            -x 'node_modules/*' \
+            -x '.git/*' \
+            -x '.github/*' \
+            -x 'deploy/*' \
+            -x '*.zip'
+
+      # Federated credentials (OIDC) - see deploy/azure-github-oidc.ps1.
+      # AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID are secrets;
+      # AZURE_WEBAPP_NAME is a repository variable.
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: app.zip
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          url="https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net/api/health"
+          for attempt in $(seq 1 30); do
+            if body=$(curl -fsS --max-time 20 "$url"); then
+              echo "$body"
+              case "$body" in
+                *'"status":"ok"'*) exit 0 ;;
+              esac
+            fi
+            sleep 10
+          done
+          echo "Health check did not pass: $url" >&2
+          exit 1
+
+      - uses: azure/logout@v2
+        if: always()

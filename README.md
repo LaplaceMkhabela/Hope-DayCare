@@ -51,9 +51,12 @@ backend, with PostgreSQL for persistence.
 │       ├── user.repository.js  # User CRUD and password-reset queries
 │       └── users.routes.js     # Users API, login and password recovery
 ├── tests/                      # Node test runner unit tests
+├── deploy/                     # Azure deployment scripts (PowerShell)
+├── .github/workflows/          # GitHub Actions: test + deploy to Azure
 ├── server.js                   # Express entry point
 ├── compose.yml                 # App + PostgreSQL stack
 ├── Dockerfile
+├── DEPLOY-AZURE.md             # Azure deployment guide
 ├── .env.example
 ├── package.json
 ├── package-lock.json
@@ -126,6 +129,21 @@ DATABASE_URL=postgresql://hope:change_me_in_production@localhost:5432/hope_dayca
 
 Run the unit tests with `npm test` (Node's built-in test runner; no database
 required).
+
+## Deploy to Azure
+
+The app runs on Linux App Service with Azure Database for PostgreSQL Flexible
+Server. One script creates the resource group, database, plan and web app,
+deploys the code and applies the schema:
+
+```powershell
+az login
+./deploy/azure-deploy.ps1          # add -Seed for demo data
+```
+
+See [DEPLOY-AZURE.md](DEPLOY-AZURE.md) for prerequisites, the equivalent Azure
+portal steps, continuous deployment from GitHub (`.github/workflows/deploy-azure.yml`),
+troubleshooting and teardown.
 
 ## Seed data
 

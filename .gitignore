@@ -46,6 +46,10 @@ pids/
 *.pem
 *.key
 
+# Azure deployment artifacts (state file contains the generated DB password)
+deploy/.azure-deploy-state.json
+deploy/app.zip
+
 # OS files
 .DS_Store
 Thumbs.db

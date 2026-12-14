@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateChildCreate } from '../modules/children/child.validation.js';
+import { validateChildCreate, validateChildUpdate } from '../modules/children/child.validation.js';
 
 test('validateChildCreate trims input and links a parent', () => {
   const { errors, values } = validateChildCreate({
@@ -72,4 +72,20 @@ test('validateChildCreate rejects an unknown relation when a parent is linked', 
 
   assert.equal(errors.length, 1);
   assert.match(errors[0], /relation must be one of/);
+});
+
+test('validateChildUpdate accepts enrollment status changes', () => {
+  for (const status of [' Pending ', 'ENROLLED', 'withdrawn']) {
+    const { errors, values } = validateChildUpdate({ status });
+    assert.deepEqual(errors, []);
+    assert.equal(values.status, status.trim().toLowerCase());
+  }
+});
+
+test('validateChildUpdate rejects a missing or unknown status', () => {
+  for (const status of [undefined, '', 'graduated']) {
+    const { errors } = validateChildUpdate({ status });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /status must be one of/);
+  }
 });

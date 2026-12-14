@@ -3,6 +3,7 @@ import { isValidDate } from '../common/dates.js';
 
 const SEXES = ['male', 'female'];
 const STATUSES = ['pending', 'enrolled'];
+const UPDATE_STATUSES = ['pending', 'enrolled', 'withdrawn'];
 const RELATIONS = ['guardian', 'mother', 'father', 'grandparent', 'other'];
 
 /** Validate a staff-created child and its optional parent link. */
@@ -50,4 +51,16 @@ export function validateChildCreate(body = {}) {
       relation: parentId ? relation : null,
     },
   };
+}
+
+/** Validate a child status change (for example pending -> enrolled). */
+export function validateChildUpdate(body = {}) {
+  const errors = [];
+  const status = asTrimmedString(body.status).toLowerCase();
+
+  if (!UPDATE_STATUSES.includes(status)) {
+    errors.push(`status must be one of: ${UPDATE_STATUSES.join(', ')}`);
+  }
+
+  return { errors, values: { status } };
 }

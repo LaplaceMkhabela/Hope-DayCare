@@ -258,6 +258,11 @@
             <div class="flex flex-col gap-1">
               <span class="font-label text-label-md text-on-surface-variant">Pending applications</span>
               <span class="font-headline text-headline-lg text-on-surface tabular-nums" x-text="d.pending"></span>
+              <button type="button" @click="openEnroll()" aria-haspopup="dialog"
+                      class="mt-1 self-start inline-flex items-center gap-1 font-label text-label-sm text-primary hover:text-primary-container transition-colors">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+                <span>Enroll a child</span>
+              </button>
             </div>
             <span class="w-12 h-12 rounded-xl bg-surface-container text-secondary inline-flex items-center justify-center">
               <span class="material-symbols-outlined text-[24px]" aria-hidden="true">pending_actions</span>
@@ -681,6 +686,60 @@
   </main>
 
   <div x-show="toast" x-transition class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-inverse-surface text-inverse-on-surface shadow-lg" x-text="toast"></div>
+
+  <!-- Enroll a pending child -->
+  <div id="enroll-child-modal" x-show="enrollOpen" x-cloak
+       class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="enroll-child-title">
+    <div class="fixed inset-0 bg-black/50" @click="closeEnroll()"></div>
+    <div class="relative z-10 w-full max-w-md bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-5 shadow-xl flex flex-col gap-4 max-h-[85vh]">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <h2 id="enroll-child-title" class="font-title text-title-md text-on-surface">Enroll a child</h2>
+          <p class="font-label text-label-sm text-on-surface-variant"
+             x-text="pendingKids.length + (pendingKids.length === 1 ? ' pending application' : ' pending applications')"></p>
+        </div>
+        <button type="button" @click="closeEnroll()" aria-label="Close"
+                class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div x-show="error" x-text="error" class="form-alert" role="alert"></div>
+      <p x-show="enrollLoading" class="font-body text-body-md text-on-surface-variant">Loading applications…</p>
+      <p x-show="!enrollLoading && !pendingKids.length" class="font-body text-body-md text-on-surface-variant">
+        No pending applications to enroll.
+      </p>
+
+      <div x-show="!enrollLoading && pendingKids.length" class="flex flex-col gap-2 overflow-y-auto -mx-1 px-1">
+        <template x-for="(k, i) in pendingKids" :key="k.id">
+          <div class="flex items-center justify-between gap-3 rounded-lg bg-surface-container-low border border-outline-variant/40 p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-10 h-10 rounded-full grid place-items-center font-title text-title-md shrink-0"
+                    :class="avatarTone(i)" x-text="initials(k.name)"></span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-on-surface truncate" x-text="k.name"></span>
+                <span class="font-body text-body-sm text-on-surface-variant truncate"
+                      x-text="k.parent ? k.parent + ' · ' + relationLabel(k.relation) : 'No parent linked'"></span>
+              </div>
+            </div>
+
+            <button type="button" @click="enrollChild(k)" :disabled="!!enrollingId"
+                    class="inline-flex items-center gap-1 bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed transition-colors shrink-0">
+              <span class="material-symbols-outlined text-[16px]" :class="enrollingId === k.id ? 'animate-spin' : ''" aria-hidden="true"
+                    x-text="enrollingId === k.id ? 'progress_activity' : 'person_add'"></span>
+              <span x-text="enrollingId === k.id ? 'Enrolling…' : 'Enroll'"></span>
+            </button>
+          </div>
+        </template>
+      </div>
+
+      <a href="#/children" @click="status = 'pending'; q = ''; closeEnroll()"
+         class="inline-flex items-center justify-center gap-1 font-label text-label-md text-on-surface-variant hover:text-primary transition-colors">
+        <span>View all applications</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </div>
 
   <!-- Month & year picker -->
   <div id="month-year-picker-modal" x-show="pickerOpen" x-cloak

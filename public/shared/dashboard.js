@@ -27,6 +27,7 @@ document.addEventListener('alpine:init', () => {
     nav: NAV, view: 'dashboard', menu: false, loading: false, error: '', toast: '',
     // per-view state
     d: null, trend: 'daily',
+    enrollOpen: false, enrollLoading: false, pendingKids: [], enrollingId: null,
     date: today(), roll: [], q: '', dirty: false, saved: false,
     status: 'enrolled', kids: { items: [], counts: {}, parents: [] },
     child: emptyChild(), childSaving: false,
@@ -88,6 +89,35 @@ document.addEventListener('alpine:init', () => {
       const best = Number((this.d && this.d.bestMonth) || 0);
       const pct = best ? Math.max(0, Math.min(1, Number(this.d.avgMonthly || 0) / best)) : 0;
       return Math.round(170 * pct) + ' 170';
+    },
+    async openEnroll() {
+      this.error = '';
+      this.enrollOpen = true;
+      this.enrollLoading = true;
+      try {
+        this.pendingKids = (await api('GET', '/children?status=pending&q=')).items;
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.enrollLoading = false;
+      }
+    },
+    closeEnroll() { this.enrollOpen = false; },
+    async enrollChild(k) {
+      if (this.enrollingId) return;
+      this.enrollingId = k.id;
+      this.error = '';
+      try {
+        await api('PATCH', '/children/' + k.id, { status: 'enrolled' });
+        this.pendingKids = this.pendingKids.filter((c) => c.id !== k.id);
+        this.d = await api('GET', '/dashboard/summary');
+        this.flash(k.name + ' enrolled');
+        if (!this.pendingKids.length) this.enrollOpen = false;
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.enrollingId = null;
+      }
     },
 
     // attendance

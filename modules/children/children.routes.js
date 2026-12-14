@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { pool, query } from '../../config/db.js';
 import { loadSession, requireRole } from '../auth/session.js';
-import { validateChildCreate } from './child.validation.js';
+import { isUuid } from '../common/validation.js';
+import { validateChildCreate, validateChildUpdate } from './child.validation.js';
 
 const router = Router();
 router.use(loadSession, requireRole('staff'));
@@ -120,6 +121,41 @@ router.post('/', async (req, res, next) => {
     next(error);
   } finally {
     client.release();
+  }
+});
+
+// PATCH /api/children/:id — change enrollment status
+router.patch('/:id', async (req, res, next) => {
+  if (!isUuid(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid child id.' });
+  }
+
+  const { errors, values } = validateChildUpdate(req.body ?? {});
+  if (errors.length) return res.status(400).json({ error: errors[0] });
+
+  try {
+    const { rows } = await query(
+      `UPDATE children
+       SET status = $2::varchar,
+           enrolled_on = CASE
+             WHEN $2::varchar = 'enrolled' THEN COALESCE(enrolled_on, CURRENT_DATE)
+             ELSE enrolled_on
+           END
+       WHERE id = $1
+       RETURNING id,
+                 first_name || ' ' || surname AS name,
+                 status,
+                 to_char(enrolled_on, 'YYYY-MM-DD') AS "enrolledOn";`,
+      [req.params.id, values.status]
+    );
+
+    if (!rows[0]) {
+      return res.status(404).json({ error: 'Child not found.' });
+    }
+
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
   }
 });
 

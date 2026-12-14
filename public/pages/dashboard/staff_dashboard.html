@@ -29,7 +29,7 @@
         <template x-for="n in nav" :key="n.id">
           <a :href="'#/' + n.id" :aria-current="view === n.id ? 'page' : null"
              class="flex items-center gap-3 px-3 py-2.5 rounded-full font-label text-label-lg transition-colors"
-             :class="view === n.id ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container'">
+             :class="view === n.id || (view === 'add-child' && n.id === 'children') ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container'">
             <span class="material-symbols-outlined" x-text="n.icon" aria-hidden="true"></span><span x-text="n.label"></span>
           </a>
         </template>
@@ -43,12 +43,13 @@
   <!-- Top bar -->
   <header class="sticky top-0 z-20 flex items-center gap-3 px-4 lg:px-8 py-3 bg-surface/90 backdrop-blur border-b border-outline-variant/40">
     <button class="lg:hidden p-1" @click="menu = true" aria-label="Open navigation menu"><span class="material-symbols-outlined">menu</span></button>
-    <template x-if="view === 'payment-records'">
-      <a href="#/payments" class="inline-flex items-center gap-1 text-primary font-label text-label-lg hover:underline">
-        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span><span>Payments</span>
+    <template x-if="view === 'payment-records' || view === 'add-child'">
+      <a :href="view === 'payment-records' ? '#/payments' : '#/children'" class="inline-flex items-center gap-1 text-primary font-label text-label-lg hover:underline">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span x-text="view === 'payment-records' ? 'Payments' : 'Children'"></span>
       </a>
     </template>
-    <span x-show="view === 'payment-records'" class="text-outline-variant" aria-hidden="true">/</span>
+    <span x-show="view === 'payment-records' || view === 'add-child'" class="text-outline-variant" aria-hidden="true">/</span>
     <h1 class="font-headline text-headline-md" x-text="title"></h1>
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -81,7 +82,15 @@
         <span class="font-label text-label-md text-on-surface-variant tabular-nums" x-text="monthLabel"></span>
       </template>
 
-      <template x-if="view !== 'payments' && view !== 'payment-records'">
+      <template x-if="view === 'children'">
+        <a href="#/add-child" @click="newChild()"
+           class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-md px-4 py-2 rounded-full shadow-sm hover:bg-primary-container transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span>Add child</span>
+        </a>
+      </template>
+
+      <template x-if="view !== 'payments' && view !== 'payment-records' && view !== 'children' && view !== 'add-child'">
         <span class="font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
       </template>
     </div>
@@ -157,26 +166,140 @@
     </section>
 
     <!-- CHILDREN -->
-    <section x-show="view === 'children'" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex gap-1 p-1 rounded-full bg-surface-container" role="tablist">
-          <template x-for="s in ['enrolled', 'pending', 'withdrawn']">
-            <button role="tab" :aria-selected="status === s" @click="status = s; load()" class="px-3 py-1 rounded-full capitalize font-label text-label-md"
-                    :class="status === s ? 'bg-primary text-on-primary' : 'text-on-surface-variant'" x-text="s + ' (' + (kids.counts[s] || 0) + ')'"></button>
+    <section x-show="view === 'children'" class="flex flex-col gap-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div role="tablist" aria-label="Children enrollment status" class="inline-flex items-center gap-1 bg-surface-container p-1 rounded-full">
+          <template x-for="s in ['enrolled', 'pending', 'withdrawn']" :key="s">
+            <button role="tab" :aria-selected="status === s" @click="status = s; load()"
+                    class="py-2 px-5 rounded-full capitalize font-label text-label-md transition-colors tabular-nums"
+                    :class="status === s ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface'"
+                    x-text="s + ' (' + (kids.counts[s] || 0) + ')'"></button>
           </template>
         </div>
-        <input type="search" x-model="q" @input.debounce.300ms="load()" placeholder="Search by name" class="field-input !w-auto flex-1 min-w-40">
+
+        <label class="relative w-80 max-w-full flex items-center">
+          <span class="sr-only">Search children by name</span>
+          <span class="material-symbols-outlined text-[20px] text-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" x-model="q" @input.debounce.300ms="load()" placeholder="Search by name"
+                 class="w-full rounded-md border border-outline-variant bg-surface-container-lowest pl-10 pr-4 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+        </label>
       </div>
-      <p x-show="!kids.items.length && !loading" class="text-on-surface-variant">No children in this list.</p>
-      <div class="grid gap-3 md:grid-cols-2">
-        <template x-for="c in kids.items" :key="c.id">
-          <div class="flex items-center gap-3 p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-            <span class="w-10 h-10 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(c.name)"></span>
-            <span><span class="block font-title text-title-md" x-text="c.name"></span>
-              <span class="text-body-sm text-on-surface-variant" x-text="c.parent ? c.parent + ' · ' + c.relation : 'No parent linked'"></span></span>
-          </div>
+
+      <p x-show="!kids.items.length && !loading" class="font-body text-body-md text-on-surface-variant">No children in this list.</p>
+
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <template x-for="(c, i) in kids.items" :key="c.id">
+          <article class="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-5 hover:border-primary/60 transition-colors flex items-center gap-4">
+            <div class="relative shrink-0">
+              <span class="w-14 h-14 rounded-full border-2 border-outline-variant/40 grid place-items-center font-title text-title-md"
+                    :class="avatarTone(i)" x-text="initials(c.name)"></span>
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-surface"
+                    :class="statusDot(status)" aria-hidden="true"></span>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="font-title text-title-md text-on-surface truncate" x-text="c.name"></span>
+              <span class="font-body text-body-sm text-on-surface-variant truncate"
+                    x-text="c.parent ? c.parent + ' · ' + relationLabel(c.relation) : 'No parent linked'"></span>
+            </div>
+          </article>
         </template>
       </div>
+    </section>
+
+    <!-- ADD CHILD -->
+    <section x-show="view === 'add-child'" class="flex flex-col gap-6">
+      <form @submit.prevent="saveChild()" class="grid gap-6 lg:grid-cols-12 items-start">
+        <section class="lg:col-span-7 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 flex flex-col gap-4">
+          <h2 class="font-title text-title-md text-on-surface">Child Details</h2>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">First name</span>
+              <input type="text" required x-model="child.firstName" placeholder="e.g. Lerato"
+                     class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Surname</span>
+              <input type="text" required x-model="child.surname" placeholder="e.g. Radebe"
+                     class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Date of birth</span>
+              <input type="date" required x-model="child.dob"
+                     class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Gender</span>
+              <select x-model="child.sex"
+                      class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-label-md text-on-surface-variant">Enrollment status</span>
+            <div class="grid grid-cols-2 gap-1 bg-surface-container p-1 rounded-md" role="radiogroup" aria-label="Enrollment status">
+              <template x-for="s in ['enrolled', 'pending']" :key="s">
+                <button type="button" role="radio" :aria-checked="child.status === s" @click="child.status = s"
+                        class="py-2 px-3 rounded-sm capitalize font-label text-label-md transition-colors"
+                        :class="child.status === s ? 'bg-surface-container-lowest text-on-surface' : 'text-on-surface-variant hover:text-on-surface'"
+                        x-text="s"></button>
+              </template>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-surface-variant">Allergies &amp; medical notes</span>
+            <input type="text" x-model="child.allergies" placeholder="e.g. Peanuts, Dairy, or None"
+                   class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+        </section>
+
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <section class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 flex flex-col gap-4">
+            <h2 class="font-title text-title-md text-on-surface">Parent / Guardian</h2>
+
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Link parent</span>
+              <select x-model="child.parentId"
+                      class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <option value="">Choose parent...</option>
+                <template x-for="p in kids.parents" :key="p.id">
+                  <option :value="p.id" x-text="p.name + ' (' + p.phone + ')'"></option>
+                </template>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1" :class="!child.parentId ? 'opacity-50' : ''">
+              <span class="font-label text-label-md text-on-surface-variant">Relation</span>
+              <select x-model="child.relation" :disabled="!child.parentId"
+                      class="w-full rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none disabled:cursor-not-allowed">
+                <option value="mother">Mother</option>
+                <option value="father">Father</option>
+                <option value="guardian">Guardian</option>
+                <option value="grandparent">Grandparent</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+
+            <p x-show="!kids.parents.length" class="font-body text-body-sm text-on-surface-variant">
+              No active parent accounts yet. You can add the child without a parent link.
+            </p>
+          </section>
+
+          <button type="submit" :disabled="childSaving"
+                  class="w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg px-6 py-3 rounded-full shadow-sm hover:bg-primary-container disabled:opacity-70 disabled:cursor-not-allowed transition-colors">
+            <span class="material-symbols-outlined text-[20px]" :class="childSaving ? 'animate-spin' : ''" aria-hidden="true"
+                  x-text="childSaving ? 'progress_activity' : 'person_add'"></span>
+            <span x-text="childSaving ? 'Adding child…' : 'Add child'"></span>
+          </button>
+        </div>
+      </form>
     </section>
 
     <!-- PAYMENTS -->

@@ -277,7 +277,8 @@ cannot use self-service recovery.
 | GET    | `/api/dashboard/summary`          | Enrolment, attendance trend and revenue          |
 | GET    | `/api/attendance?date=YYYY-MM-DD` | Daily roll for a date                            |
 | PUT    | `/api/attendance?date=YYYY-MM-DD` | Save `{ records: [{ childId, present }] }`       |
-| GET    | `/api/children?status=&q=`        | Children by `enrolled`, `pending` or `withdrawn` |
+| GET    | `/api/children?status=&q=`        | Children by status, with totals and active parents |
+| POST   | `/api/children`                   | Add a child and optionally link a parent        |
 | GET    | `/api/payments?month=YYYY-MM`     | Bills, monthly totals and the year's revenue series |
 | POST   | `/api/payments/generate`          | Create missing bills for `{ month }`             |
 | PATCH  | `/api/payments/:id`               | `{ status: "paid" \| "unpaid" }`                 |
@@ -290,6 +291,9 @@ cannot use self-service recovery.
 
 Payment generation uses `fee_settings`: the first enrolled child pays the base
 fee and each additional child gets the configured discount.
+
+`POST /api/children` accepts `{ firstName, surname, dob, sex, status?, allergies?, parentId?, relation? }`.
+The parent link is optional, but a relation must be supplied when a parent is selected.
 
 ### Parent endpoints (`portal_role = parent`)
 

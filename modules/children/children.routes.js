@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { query } from '../../config/db.js';
+import { pool, query } from '../../config/db.js';
 import { loadSession, requireRole } from '../auth/session.js';
+import { validateChildCreate } from './child.validation.js';
 
 const router = Router();
 router.use(loadSession, requireRole('staff'));
@@ -17,7 +18,7 @@ router.get('/', async (req, res, next) => {
   }
 
   try {
-    const [items, counts] = await Promise.all([
+    const [items, counts, parents] = await Promise.all([
       query(
         `SELECT c.id,
                 c.first_name || ' ' || c.surname AS name,
@@ -39,14 +40,86 @@ router.get('/', async (req, res, next) => {
         [status, search]
       ),
       query(`SELECT status, count(*)::int AS count FROM children GROUP BY status;`),
+      query(
+        `SELECT id,
+                first_name || ' ' || surname AS name,
+                phone
+         FROM users
+         WHERE portal_role = 'parent' AND is_active = true
+         ORDER BY first_name, surname;`
+      ),
     ]);
 
     const totals = { enrolled: 0, pending: 0, withdrawn: 0 };
     for (const row of counts.rows) totals[row.status] = row.count;
 
-    res.json({ items: items.rows, counts: totals });
+    res.json({ items: items.rows, counts: totals, parents: parents.rows });
   } catch (error) {
     next(error);
+  }
+});
+
+// POST /api/children — add a child and optionally link an existing parent
+router.post('/', async (req, res, next) => {
+  const { errors, values } = validateChildCreate(req.body ?? {});
+  if (errors.length) return res.status(400).json({ error: errors[0] });
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    let parent = null;
+
+    if (values.parentId) {
+      const { rows } = await client.query(
+        `SELECT id, first_name || ' ' || surname AS name
+         FROM users
+         WHERE id = $1 AND portal_role = 'parent' AND is_active = true;`,
+        [values.parentId]
+      );
+
+      if (!rows[0]) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Select an active parent account.' });
+      }
+
+      parent = rows[0];
+    }
+
+    const { rows } = await client.query(
+      `INSERT INTO children (first_name, surname, dob, sex, allergies, status, enrolled_on)
+       VALUES ($1, $2, $3, $4, $5, $6,
+               CASE WHEN $6::varchar = 'enrolled' THEN CURRENT_DATE ELSE NULL END)
+       RETURNING id, first_name || ' ' || surname AS name, status;`,
+      [values.firstName, values.surname, values.dob, values.sex, values.allergies, values.status]
+    );
+
+    if (parent) {
+      await client.query(
+        `INSERT INTO child_guardians (child_id, user_id, relation, is_primary)
+         VALUES ($1, $2, $3, true);`,
+        [rows[0].id, parent.id, values.relation]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    res.status(201).json({
+      ...rows[0],
+      parent: parent ? parent.name : null,
+      relation: parent ? values.relation : null,
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+
+    if (error.code === '23505') {
+      return res.status(409).json({ error: 'A child with that name and date of birth already exists.' });
+    }
+
+    next(error);
+  } finally {
+    client.release();
   }
 });
 

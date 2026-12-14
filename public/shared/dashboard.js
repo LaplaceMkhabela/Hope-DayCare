@@ -18,13 +18,18 @@ document.addEventListener('alpine:init', () => {
   ];
   const today = () => new Date().toISOString().slice(0, 10);
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const emptyChild = () => ({
+    firstName: '', surname: '', dob: '', sex: 'female', status: 'enrolled',
+    allergies: '', parentId: '', relation: 'guardian'
+  });
 
   Alpine.data('app', () => ({
     nav: NAV, view: 'dashboard', menu: false, loading: false, error: '', toast: '',
     // per-view state
     d: null, trend: 'daily',
     date: today(), roll: [], q: '', dirty: false,
-    status: 'enrolled', kids: { items: [], counts: {} },
+    status: 'enrolled', kids: { items: [], counts: {}, parents: [] },
+    child: emptyChild(), childSaving: false,
     month: today().slice(0, 7), pay: { summary: {}, records: [], yearly: [] }, payFilter: 'all', recordQuery: '',
     monthNames: MONTHS, pickerOpen: false, pickerYear: Number(today().slice(0, 4)),
     generating: false, generated: false,
@@ -40,6 +45,7 @@ document.addEventListener('alpine:init', () => {
     },
     get title() {
       if (this.view === 'payment-records') return 'Payment Records';
+      if (this.view === 'add-child') return 'Add Child';
       return (NAV.find(n => n.id === this.view) || NAV[0]).label;
     },
     money: n => 'R ' + Number(n || 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -56,6 +62,7 @@ document.addEventListener('alpine:init', () => {
         if (v === 'dashboard')  this.d = await api('GET', '/dashboard/summary');
         if (v === 'attendance') { this.roll = (await api('GET', '/attendance?date=' + this.date)).items; this.dirty = false; }
         if (v === 'children')   this.kids = await api('GET', `/children?status=${this.status}&q=${encodeURIComponent(this.q)}`);
+        if (v === 'add-child')  this.kids = await api('GET', '/children?status=enrolled&q=');
         if (v === 'payments' || v === 'payment-records') this.pay = await api('GET', '/payments?month=' + this.month);
         if (v === 'staff')      this.staff = await api('GET', '/staff');
         if (v === 'fees')       this.fees = await api('GET', '/fees');
@@ -74,6 +81,51 @@ document.addEventListener('alpine:init', () => {
         await api('PUT', '/attendance?date=' + this.date, { records: this.roll.map(r => ({ childId: r.childId, present: r.present })) });
         this.dirty = false; this.flash('Attendance saved');
       });
+    },
+
+    // children
+    relationLabel(r) {
+      return r ? r.charAt(0).toUpperCase() + r.slice(1) : 'Guardian';
+    },
+    statusDot(s) {
+      return s === 'enrolled' ? 'bg-success' : (s === 'pending' ? 'bg-secondary' : 'bg-outline');
+    },
+    avatarTone(i) {
+      const tones = [
+        'bg-secondary-container text-on-secondary-container',
+        'bg-tertiary-container text-on-tertiary-container',
+        'bg-primary-container text-on-primary-container'
+      ];
+      return tones[i % tones.length];
+    },
+    newChild() {
+      this.error = '';
+      this.child = emptyChild();
+    },
+    async saveChild() {
+      const f = this.child;
+      this.childSaving = true; this.error = '';
+
+      try {
+        const created = await api('POST', '/children', {
+          firstName: f.firstName.trim(),
+          surname: f.surname.trim(),
+          dob: f.dob,
+          sex: f.sex,
+          status: f.status,
+          allergies: f.allergies.trim() || null,
+          parentId: f.parentId || null,
+          relation: f.relation
+        });
+        this.status = created.status === 'pending' ? 'pending' : 'enrolled';
+        this.child = emptyChild();
+        this.flash('Child profile created');
+        location.hash = '#/children';
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.childSaving = false;
+      }
     },
 
     // payments

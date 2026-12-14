@@ -27,7 +27,7 @@ document.addEventListener('alpine:init', () => {
     nav: NAV, view: 'dashboard', menu: false, loading: false, error: '', toast: '',
     // per-view state
     d: null, trend: 'daily',
-    date: today(), roll: [], q: '', dirty: false,
+    date: today(), roll: [], q: '', dirty: false, saved: false,
     status: 'enrolled', kids: { items: [], counts: {}, parents: [] },
     child: emptyChild(), childSaving: false,
     month: today().slice(0, 7), pay: { summary: {}, records: [], yearly: [] }, payFilter: 'all', recordQuery: '',
@@ -60,7 +60,7 @@ document.addEventListener('alpine:init', () => {
       const v = this.view;
       return this.run(async () => {
         if (v === 'dashboard')  this.d = await api('GET', '/dashboard/summary');
-        if (v === 'attendance') { this.roll = (await api('GET', '/attendance?date=' + this.date)).items; this.dirty = false; }
+        if (v === 'attendance') { this.roll = (await api('GET', '/attendance?date=' + this.date)).items; this.dirty = false; this.saved = false; }
         if (v === 'children')   this.kids = await api('GET', `/children?status=${this.status}&q=${encodeURIComponent(this.q)}`);
         if (v === 'add-child')  this.kids = await api('GET', '/children?status=enrolled&q=');
         if (v === 'payments' || v === 'payment-records') this.pay = await api('GET', '/payments?month=' + this.month);
@@ -79,7 +79,9 @@ document.addEventListener('alpine:init', () => {
     saveAttendance() {
       return this.run(async () => {
         await api('PUT', '/attendance?date=' + this.date, { records: this.roll.map(r => ({ childId: r.childId, present: r.present })) });
-        this.dirty = false; this.flash('Attendance saved');
+        this.roll = (await api('GET', '/attendance?date=' + this.date)).items;
+        this.dirty = false; this.saved = true;
+        this.flash('Attendance saved');
       });
     },
 

@@ -82,6 +82,23 @@
         <span class="font-label text-label-md text-on-surface-variant tabular-nums" x-text="monthLabel"></span>
       </template>
 
+      <template x-if="view === 'attendance'">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/40 text-on-surface cursor-pointer">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">calendar_today</span>
+            <input type="date" x-model="date" @change="load()" aria-label="Select attendance date"
+                   class="bg-transparent border-0 p-0 font-mono text-mono-sm text-on-surface tabular-nums focus:ring-0 focus:outline-none">
+          </label>
+
+          <button id="save-attendance-btn" type="button" @click="saveAttendance()" :disabled="!dirty || loading"
+                  class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-md px-4 py-2 rounded-full shadow-sm hover:bg-primary-container disabled:opacity-70 disabled:cursor-not-allowed transition-colors">
+            <span class="material-symbols-outlined text-[18px]" :class="loading ? 'animate-spin' : ''" aria-hidden="true"
+                  x-text="loading ? 'progress_activity' : 'save'"></span>
+            <span>Save attendance</span>
+          </button>
+        </div>
+      </template>
+
       <template x-if="view === 'children'">
         <a href="#/add-child" @click="newChild()"
            class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-md px-4 py-2 rounded-full shadow-sm hover:bg-primary-container transition-colors">
@@ -90,7 +107,7 @@
         </a>
       </template>
 
-      <template x-if="view !== 'payments' && view !== 'payment-records' && view !== 'children' && view !== 'add-child'">
+      <template x-if="view !== 'payments' && view !== 'payment-records' && view !== 'children' && view !== 'add-child' && view !== 'attendance'">
         <span class="font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
       </template>
     </div>
@@ -145,24 +162,46 @@
 
     <!-- ATTENDANCE -->
     <section x-show="view === 'attendance'" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center gap-3">
-        <input type="date" x-model="date" @change="load()" class="field-input !w-auto" aria-label="Attendance date">
-        <input type="search" x-model="q" placeholder="Search child's name" class="field-input !w-auto flex-1 min-w-40">
-        <button class="btn btn-primary" @click="saveAttendance()" :disabled="!dirty || loading">Save attendance</button>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <label class="relative flex-1 max-w-md flex items-center">
+          <span class="sr-only">Search child's name</span>
+          <span class="material-symbols-outlined text-[20px] text-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" x-model="q" placeholder="Search child's name"
+                 class="w-full rounded-md border border-outline-variant/40 bg-surface-container-lowest pl-10 pr-4 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+        </label>
+        <p class="font-label text-label-md text-on-surface-variant tabular-nums"
+           x-text="presentCount + ' of ' + roll.length + ' present · ' + (saved && !dirty ? 'saved' : 'not saved yet')"></p>
       </div>
-      <p class="font-label text-label-md text-on-surface-variant" x-text="presentCount + ' of ' + roll.length + ' present' + (dirty ? ' · not saved yet' : '')"></p>
-      <div class="grid gap-3 md:grid-cols-2">
-        <template x-for="r in filteredRoll" :key="r.childId">
+
+      <p x-show="!filteredRoll.length && !loading" class="font-body text-body-md text-on-surface-variant">No children match that search.</p>
+
+      <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 divide-y divide-outline-variant/30 overflow-hidden" aria-label="Children roll call">
+        <template x-for="(r, i) in filteredRoll" :key="r.childId">
           <button type="button" @click="toggle(r)" :aria-pressed="r.present"
-                  class="flex items-center gap-3 p-4 rounded-xl border text-left transition-colors"
-                  :class="r.present ? 'bg-success/10 border-success/40' : 'bg-surface-container-lowest border-outline-variant/40'">
-            <span class="w-10 h-10 rounded-full bg-primary/20 grid place-items-center font-label" x-text="initials(r.name)"></span>
-            <span class="flex-1"><span class="block font-title text-title-md" x-text="r.name"></span>
-              <span class="text-body-sm text-on-surface-variant" x-text="r.checkedInAt ? 'Checked in ' + r.checkedInAt : 'Not checked in'"></span></span>
-            <span class="material-symbols-outlined" :class="r.present ? 'text-success' : 'text-outline'" x-text="r.present ? 'check_circle' : 'radio_button_unchecked'"></span>
+                  class="w-full text-left px-6 py-4 flex items-center justify-between gap-3 hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <span class="w-12 h-12 rounded-full border-2 border-outline-variant/40 grid place-items-center font-title text-title-md"
+                      :class="avatarTone(i)" x-text="initials(r.name)"></span>
+                <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-surface"
+                      :class="r.present ? 'bg-success' : 'bg-error'" aria-hidden="true"></span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-on-surface truncate" x-text="r.name"></span>
+                <span class="font-body text-body-sm text-on-surface-variant"
+                      x-text="r.present ? (r.checkedInAt ? 'Checked in ' + r.checkedInAt : 'Checked in just now') : 'Not checked in'"></span>
+              </div>
+            </div>
+
+            <span class="inline-flex items-center gap-1 font-label text-label-sm px-3 py-1 rounded-full shrink-0"
+                  :class="r.present ? 'bg-success-container text-on-success-container' : 'bg-surface-container-low text-on-surface-variant border border-outline-variant/40'">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true"
+                    x-text="r.present ? 'check' : 'radio_button_unchecked'"></span>
+              <span x-text="r.present ? 'Present' : 'Absent'"></span>
+            </span>
           </button>
         </template>
-      </div>
+      </section>
     </section>
 
     <!-- CHILDREN -->

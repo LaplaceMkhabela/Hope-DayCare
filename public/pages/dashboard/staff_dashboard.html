@@ -362,6 +362,13 @@
               <span class="font-body text-body-sm text-on-surface-variant truncate"
                     x-text="c.parent ? c.parent + ' · ' + relationLabel(c.relation) : 'No parent linked'"></span>
             </div>
+
+            <button x-show="status === 'pending'" type="button" @click="enrollChildInList(c)" :disabled="!!enrollingId"
+                    class="ml-auto shrink-0 inline-flex items-center gap-1 bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full hover:bg-primary-container disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+              <span class="material-symbols-outlined text-[16px]" :class="enrollingId === c.id ? 'animate-spin' : ''" aria-hidden="true"
+                    x-text="enrollingId === c.id ? 'progress_activity' : 'person_add'"></span>
+              <span x-text="enrollingId === c.id ? 'Enrolling…' : 'Enroll'"></span>
+            </button>
           </article>
         </template>
       </div>

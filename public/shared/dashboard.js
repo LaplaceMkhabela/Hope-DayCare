@@ -148,6 +148,22 @@ document.addEventListener('alpine:init', () => {
       ];
       return tones[i % tones.length];
     },
+    async enrollChildInList(k) {
+      if (this.enrollingId) return;
+      this.enrollingId = k.id;
+      this.error = '';
+      try {
+        await api('PATCH', '/children/' + k.id, { status: 'enrolled' });
+        this.kids.items = this.kids.items.filter((c) => c.id !== k.id);
+        this.kids.counts.pending = Math.max(0, Number(this.kids.counts.pending || 0) - 1);
+        this.kids.counts.enrolled = Number(this.kids.counts.enrolled || 0) + 1;
+        this.flash(k.name + ' enrolled');
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.enrollingId = null;
+      }
+    },
     newChild() {
       this.error = '';
       this.child = emptyChild();

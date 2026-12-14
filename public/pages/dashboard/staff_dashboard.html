@@ -51,8 +51,24 @@
     </template>
     <span x-show="view === 'payment-records' || view === 'add-child'" class="text-outline-variant" aria-hidden="true">/</span>
     <h1 class="font-headline text-headline-md" x-text="title"></h1>
+    <span x-show="view === 'dashboard'" class="hidden sm:inline font-label text-label-md text-on-surface-variant uppercase tracking-wider tabular-nums" x-text="todayLabel"></span>
 
     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+      <template x-if="view === 'dashboard'">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <a href="#/children" @click="status = 'pending'; q = ''"
+             class="inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-md px-4 py-2 rounded-full shadow-sm hover:bg-primary-container transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_ind</span>
+            <span>Review applications</span>
+          </a>
+          <a href="#/attendance"
+             class="inline-flex items-center justify-center gap-2 bg-inverse-surface text-inverse-on-surface font-label text-label-md px-4 py-2 rounded-full shadow-sm hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+            <span>Mark attendance</span>
+          </a>
+        </div>
+      </template>
+
       <template x-if="view === 'payments'">
         <div class="flex flex-wrap items-center justify-end gap-2">
           <button id="month-picker-btn" type="button" aria-label="Select payment month and year"
@@ -107,7 +123,7 @@
         </a>
       </template>
 
-      <template x-if="view !== 'payments' && view !== 'payment-records' && view !== 'children' && view !== 'add-child' && view !== 'attendance'">
+      <template x-if="view !== 'dashboard' && view !== 'payments' && view !== 'payment-records' && view !== 'children' && view !== 'add-child' && view !== 'attendance'">
         <span class="font-label text-label-md text-on-surface-variant" x-text="new Date().toDateString()"></span>
       </template>
     </div>
@@ -120,43 +136,144 @@
     <!-- DASHBOARD -->
     <template x-if="view === 'dashboard' && d">
       <div class="flex flex-col gap-6">
-        <section class="grid gap-4 sm:grid-cols-3">
-          <template x-for="s in [['Total enrolled', d.enrolled], ['Pending applications', d.pending], ['Boys / Girls', d.boys + 'B · ' + d.girls + 'G']]">
-            <div class="auth-card !block p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-              <span class="font-label text-label-md text-on-surface-variant" x-text="s[0]"></span>
-              <p class="font-headline text-headline-lg" x-text="s[1]"></p>
-            </div>
-          </template>
-        </section>
-        <div class="grid gap-4 lg:grid-cols-3">
-          <article class="lg:col-span-2 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40">
-            <header class="flex items-center justify-between mb-4">
-              <h2 class="font-title text-title-md">Attendance trend</h2>
-              <div class="flex gap-1 p-1 rounded-full bg-surface-container" role="tablist">
-                <template x-for="t in ['daily', 'monthly']">
-                  <button role="tab" :aria-selected="trend === t" @click="trend = t" x-text="t" class="px-3 py-1 rounded-full capitalize font-label text-label-sm"
-                          :class="trend === t ? 'bg-primary text-on-primary' : 'text-on-surface-variant'"></button>
-                </template>
+        <!-- Bento row: attendance trend + revenue -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Attendance trend -->
+          <article class="lg:col-span-8 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 shadow-sm flex flex-col justify-between gap-4">
+            <header class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex flex-col gap-1">
+                <h2 class="font-title text-title-md text-on-surface">Attendance trend</h2>
+                <p class="font-label text-label-sm text-on-surface-variant"
+                   x-text="trend === 'daily' ? 'Avg (%) · Mon–Fri' : 'Avg (%) · Jan–Dec'"></p>
+              </div>
+              <div role="tablist" aria-label="Attendance trend timeframe" class="inline-flex items-center bg-surface-container p-1 rounded-md shrink-0">
+                <button role="tab" :aria-selected="trend === 'daily'" @click="trend = 'daily'"
+                        class="px-3 py-1 rounded-sm font-label text-label-sm transition-colors"
+                        :class="trend === 'daily' ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant'">
+                  <span>Daily</span>
+                </button>
+                <button role="tab" :aria-selected="trend === 'monthly'" @click="trend = 'monthly'"
+                        class="px-3 py-1 rounded-sm font-label text-label-sm transition-colors"
+                        :class="trend === 'monthly' ? 'bg-surface-container-lowest text-on-surface shadow-sm' : 'text-on-surface-variant'">
+                  <span>Monthly</span>
+                </button>
               </div>
             </header>
-            <div class="flex items-end gap-2 h-44">
-              <template x-for="b in bars" :key="b.label">
-                <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                  <span class="font-mono text-mono-sm" x-text="b.pct + '%'"></span>
-                  <div class="w-full rounded-t-sm bg-primary" :style="{ height: b.pct * 0.8 + '%' }"></div>
+
+            <!-- Daily pill bars (Mon–Fri) -->
+            <div x-show="trend === 'daily'" class="grid grid-cols-5 gap-6" role="img" aria-label="Daily average attendance from Monday to Friday">
+              <template x-for="b in bars" :key="'daily-' + b.label">
+                <div class="flex flex-col items-center gap-1">
+                  <span class="font-mono text-mono-sm tabular-nums" x-text="b.pct + '%'"
+                        :class="b.label === todayShort ? 'text-primary' : 'text-on-surface-variant'"></span>
+                  <div class="w-12 h-96 bg-surface-container/60 rounded-full flex items-end overflow-hidden"
+                       :title="b.label + ': ' + b.pct + '% attendance'">
+                    <div class="w-full bar-gradient rounded-full transition-all duration-300" :style="{ height: trendHeight(b.pct) + '%' }"></div>
+                  </div>
+                  <span class="font-label text-label-sm" x-text="b.label"
+                        :class="b.label === todayShort ? 'text-on-surface' : 'text-on-surface-variant'"></span>
+                </div>
+              </template>
+            </div>
+
+            <!-- Monthly pill bars (Jan–Dec) -->
+            <div x-show="trend === 'monthly'" class="grid grid-cols-12 gap-2" role="img" aria-label="Monthly average attendance from January to December">
+              <template x-for="b in bars" :key="'monthly-' + b.label">
+                <div class="flex flex-col items-center gap-1">
+                  <div class="w-full h-96 bg-surface-container/60 rounded-full flex items-end overflow-hidden"
+                       :title="b.label + ': ' + b.pct + '% attendance'">
+                    <div class="w-full bar-gradient rounded-full transition-all duration-300" :style="{ height: trendHeight(b.pct) + '%' }"></div>
+                  </div>
                   <span class="font-label text-label-sm text-on-surface-variant" x-text="b.label"></span>
                 </div>
               </template>
             </div>
           </article>
-          <article class="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex flex-col gap-2">
-            <h2 class="font-title text-title-md">Revenue</h2>
-            <span class="font-label text-label-sm text-on-surface-variant">Year to date</span>
-            <p class="font-headline text-headline-lg" x-text="money(d.revenueYtd)"></p>
-            <span class="font-label text-label-sm text-on-surface-variant" x-text="'Avg/mo · ' + money(d.avgMonthly)"></span>
-            <a href="#/payments" class="btn btn-secondary mt-auto">View payments</a>
+
+          <!-- Revenue rings -->
+          <article class="lg:col-span-4 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/40 shadow-sm flex flex-col justify-between gap-4">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-md text-on-surface">Revenue</h2>
+              <a href="#/payments" aria-label="View payments" class="text-on-surface-variant hover:text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+              </a>
+            </header>
+
+            <div class="flex flex-col xl:flex-row items-center justify-between gap-2 2xl:gap-4 my-auto">
+              <div class="relative w-24 h-24 2xl:w-28 2xl:h-28 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 104 104" class="w-full h-full" role="img" aria-label="Total revenue and average monthly earnings">
+                  <defs>
+                    <linearGradient id="rev-ring-grad-desktop" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#F472B6"></stop>
+                      <stop offset="52%" stop-color="#A855F7"></stop>
+                      <stop offset="100%" stop-color="#2563EB"></stop>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="52" cy="52" r="42" fill="none" stroke="#343845" stroke-width="10"></circle>
+                  <circle cx="52" cy="52" r="42" fill="none" stroke="url(#rev-ring-grad-desktop)" stroke-width="10"
+                          :stroke-dasharray="ringOuter" stroke-dashoffset="0" stroke-linecap="round"
+                          class="transition-all duration-300"></circle>
+                  <circle cx="52" cy="52" r="27" fill="none" stroke="#343845" stroke-width="10"></circle>
+                  <circle cx="52" cy="52" r="27" fill="none" stroke="#F5F6FA" stroke-width="10"
+                          :stroke-dasharray="ringInner" stroke-dashoffset="42" stroke-linecap="round"
+                          class="transition-all duration-300"></circle>
+                </svg>
+              </div>
+
+              <div class="flex-1 min-w-0 flex flex-col items-center xl:items-end justify-between gap-6 w-full">
+                <div class="flex flex-col items-center xl:items-end gap-2">
+                  <div class="flex items-center gap-1">
+                    <span class="w-3 h-3 rounded-sm bar-gradient inline-block shrink-0"></span>
+                    <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap">Total revenue</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span class="w-3 h-3 rounded-sm bg-inverse-surface inline-block shrink-0"></span>
+                    <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap"
+                          x-text="'Avg/mo · ' + money(d.avgMonthly)"></span>
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-center xl:items-end gap-1">
+                  <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap">Year to date</span>
+                  <span class="font-headline text-headline-lg text-on-surface tabular-nums whitespace-nowrap" x-text="money(d.revenueYtd)"></span>
+                </div>
+              </div>
+            </div>
           </article>
         </div>
+
+        <!-- Enrollment overview strip -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-6" aria-label="Enrollment overview">
+          <div class="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Total enrolled</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums" x-text="d.enrolled"></span>
+            </div>
+            <span class="w-12 h-12 rounded-xl bg-surface-container text-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">face</span>
+            </span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Pending applications</span>
+              <span class="font-headline text-headline-lg text-on-surface tabular-nums" x-text="d.pending"></span>
+            </div>
+            <span class="w-12 h-12 rounded-xl bg-surface-container text-secondary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">pending_actions</span>
+            </span>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-6 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-surface-variant">Boys / Girls</span>
+              <span class="font-headline text-headline-lg text-primary tabular-nums" x-text="d.boys + 'B · ' + d.girls + 'G'"></span>
+            </div>
+            <span class="w-12 h-12 rounded-xl bg-surface-container text-tertiary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">diversity_3</span>
+            </span>
+          </div>
+        </section>
       </div>
     </template>
 

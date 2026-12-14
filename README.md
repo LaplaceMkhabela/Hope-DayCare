@@ -274,7 +274,7 @@ cannot use self-service recovery.
 
 | Method | Path                              | Description                                      |
 |--------|-----------------------------------|--------------------------------------------------|
-| GET    | `/api/dashboard/summary`          | Enrolment, attendance trend and revenue          |
+| GET    | `/api/dashboard/summary`          | Enrolment counts, Mon–Fri / Jan–Dec attendance and revenue |
 | GET    | `/api/attendance?date=YYYY-MM-DD` | Daily roll for a date                            |
 | PUT    | `/api/attendance?date=YYYY-MM-DD` | Save `{ records: [{ childId, present }] }`       |
 | GET    | `/api/children?status=&q=`        | Children by status, with totals and active parents |

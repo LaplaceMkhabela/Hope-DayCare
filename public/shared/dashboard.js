@@ -71,6 +71,24 @@ document.addEventListener('alpine:init', () => {
 
     // dashboard
     get bars() { return this.d ? (this.trend === 'daily' ? this.d.attendanceDaily : this.d.attendanceMonthly) : []; },
+    get todayLabel() {
+      return new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + ' · ' + today();
+    },
+    get todayShort() { return new Date().toLocaleDateString('en-GB', { weekday: 'short' }); },
+    trendHeight(pct) {
+      const n = Number(pct) || 0;
+      return n > 0 ? Math.max(3, Math.min(100, n)) : 0;
+    },
+    get ringOuter() {
+      const expected = Number((this.d && this.d.expectedYtd) || 0);
+      const pct = expected ? Math.max(0, Math.min(1, Number(this.d.revenueYtd || 0) / expected)) : 0;
+      return Math.round(264 * pct) + ' 264';
+    },
+    get ringInner() {
+      const best = Number((this.d && this.d.bestMonth) || 0);
+      const pct = best ? Math.max(0, Math.min(1, Number(this.d.avgMonthly || 0) / best)) : 0;
+      return Math.round(170 * pct) + ' 170';
+    },
 
     // attendance
     get filteredRoll() { return this.roll.filter(r => r.name.toLowerCase().includes(this.q.toLowerCase())); },
